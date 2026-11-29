@@ -213,10 +213,13 @@ const TABS={
 };
 
 async function loadLists(){const[a,b]=await Promise.all([sb.from('catalog_categories').select('id,name').order('sort_order'),sb.from('store_categories').select('id,name').order('sort_order')]);lists.catalog_categories=a.data||[];lists.store_categories=b.data||[]}
+let payOk=true;
+async function loadPayCfg(){const{data}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();
+  const ms=(data&&data.value&&data.value.methods)||{};payOk=Object.values(ms).some(m=>m&&m.enabled&&String(m.account||'').trim())}
 async function boot(){
   const{data:s}=await sb.from('site_settings').select('value').eq('key','general').maybeSingle();
   if(s)cfg={...cfg,...s.value};disp=cfg.default_display||'COP';$('#curSel').value=disp;
-  await loadLists();
+  await loadLists();await loadPayCfg();
   $('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-t="${k}">${v.label}</button>`).join('');
   $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)open(b.dataset.t)});
   $('#curSel').addEventListener('change',e=>{disp=e.target.value;open(cur?.key||'productos')});
@@ -248,7 +251,7 @@ function cell(c,r){
 function render(){
   const stat=cur.key==='productos'?`<span class="stat">Valor del inventario: ${fmtMoney(rows.reduce((s,r)=>s+r.price*r.stock,0))}</span>`:'';
   const hasAct=cur.sell||cur.confirm||cur.proof||!cur.noDel;
-  $('#main').innerHTML=`<div class="bar"><h2>${cur.label}</h2>${stat}${cur.noAdd?'':'<button class="btn sm" id="add">+ Agregar</button>'}</div>${cur.hint?`<p class="hint">${esc(cur.hint)}</p>`:''}
+  $('#main').innerHTML=`<div class="bar"><h2>${cur.label}</h2>${stat}${cur.noAdd?'':'<button class="btn sm" id="add">+ Agregar</button>'}</div>${cur.proof&&!payOk?'<p class="hint" style="color:var(--bad);font-weight:600">⚠ Aún no has configurado ningún método de pago (Ajustes → Pagos por transferencia). Mientras tanto, tus clientes envían el pedido sin pasar por el pago ni subir comprobante.</p>':''}${cur.hint?`<p class="hint">${esc(cur.hint)}</p>`:''}
   <div class="wrap"><table><thead><tr>${cur.cols.map(c=>`<th>${c.l}</th>`).join('')}${hasAct?'<th></th>':''}</tr></thead><tbody id="tb">
   ${rows.length?rows.map(r=>`<tr class="${cur.key==='productos'&&r.stock<=r.low_stock_threshold?'low':''}">${cur.cols.map(c=>`<td>${cell(c,r)}</td>`).join('')}${hasAct?`<td><div class="act">${cur.proof&&r.proof_path?`<button class="btn ghost sm" data-proof="${r.id}">Ver comprobante</button>`:''}${cur.confirm&&r.status==='nuevo'?`<button class="btn sm" data-confirm="${r.id}">Confirmar y descontar</button>`:''}${cur.sell?`<button class="btn sm" data-sell="${r.id}">Vender</button>`:''}${cur.noDel?'':`<button class="btn del sm" data-del="${r.id}">Borrar</button>`}</div></td>`:''}</tr>`).join(''):`<tr><td colspan="9" class="empty">Sin registros</td></tr>`}
   </tbody></table></div>`;
@@ -346,6 +349,7 @@ async function settings(){
    <label>WhatsApp<input id="sWa" value="${esc(cfg.whatsapp)}" placeholder="+57 300 000 0000"></label>
    <button class="btn" id="sSave">Guardar ajustes</button>
    <h2 style="font-size:16px;margin:30px 0 8px">Pagos por transferencia</h2>
+   ${payOk?'':'<p style="color:var(--bad);font-weight:600;font-size:13px;margin-bottom:10px">⚠ Ningún método está activo con cuenta. Mientras sea así, los clientes NO verán el flujo de pago.</p>'}
    <p style="color:var(--mut);font-size:12.5px;margin-bottom:10px">Activa los métodos que quieras ofrecer y escribe la cuenta donde recibirás las transferencias. Estos datos los verán los clientes al pagar. Si no activas ninguno, los pedidos se envían sin pago, como antes.</p>
    ${Object.keys(PAY_NAMES).map(k=>{const m=(pay.methods&&pay.methods[k])||{};return `<div class="slot" style="margin-bottom:12px"><h3>${PAY_NAMES[k]}</h3>
      <label class="chk"><input type="checkbox" id="pm-${k}-en" ${m.enabled?'checked':''}> Ofrecer este método de pago</label>
@@ -365,7 +369,7 @@ async function settings(){
     for(const k of Object.keys(PAY_NAMES)){methods[k]={enabled:$('#pm-'+k+'-en').checked,name:$('#pm-'+k+'-name').value.trim()||PAY_NAMES[k],subtitle:k==='platinum'?'Transferencia bancaria':'Transferencia '+PAY_NAMES[k],account:$('#pm-'+k+'-acc').value.trim(),holder:$('#pm-'+k+'-hold').value.trim()};
       if(methods[k].enabled&&!methods[k].account)return toast('Escribe la cuenta de '+PAY_NAMES[k]+' o desactívalo',1)}
     const sh=$('#pShip').value.trim(),v={methods,shipping_cost:sh===''?null:Math.max(0,Number(sh)||0),delivery_time:$('#pDel').value.trim()||'A coordinar'};
-    const{error}=await sb.from('site_settings').upsert({key:'payments',value:v});error?toast(error.message,1):toast('Pagos guardados')};
+    const{error}=await sb.from('site_settings').upsert({key:'payments',value:v});if(error)return toast(error.message,1);payOk=Object.values(methods).some(m=>m.enabled&&m.account);toast('Pagos guardados');settings()};
   $('#nAdd').onclick=async()=>{const m=$('#nMail').value.trim().toLowerCase();if(!m)return;
     const{error}=await sb.from('admin_invites').insert({email:m});error?toast(error.message,1):settings()};
   $('#main').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('admin_invites').delete().eq('email',b.dataset.rm);settings()});
