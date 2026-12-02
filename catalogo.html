@@ -226,7 +226,7 @@ async function init(){
     if(m.section_key==='maniqui_base'){baseUrl=m.url||'';if(m.title)$('[data-m=title]').textContent=m.title;if(baseUrl)playBase();return}
     const s=document.querySelector(`[data-sec="${m.section_key}"]`);if(!s)return;
     ['eyebrow','title','body'].forEach(f=>{if(m[f]){const n=s.querySelector(`[data-f="${f}"]`);if(n)n.textContent=m[f]}});setBg(s,m)});
-  renderBento(bn.data||[]);renderPills();renderCar();renderCart();
+  renderBento(bn.data||[]);renderPills();renderCar();renderCart();if(new URLSearchParams(location.search).get('carrito')==='1')openCart();
   (lg.data||[]).forEach(p=>{const b=el('button','neu',p.title);b.type='button';b.onclick=()=>{$('#lT').textContent=p.title;$('#lB').textContent=p.body;$('#dLegal').showModal()};$('#legalBtns').append(b)});
 }
 
@@ -290,7 +290,7 @@ function renderCar(){
     if(i.image_url){im.textContent='';const g=el('img');g.src=i.image_url;g.alt='';g.loading='lazy';im.append(g)}
     if(i.badge)im.append(el('span','badge',i.badge));if(i.mannequin_video_url)im.append(el('span','vp','▶ Maniquí'));
     const bd=el('div','bd');bd.append(el('h3',0,i.name),el('small',0,cats.find(k=>k.id===i.category_id)?.name||''),el('b',0,money(i.price)));
-    c.append(im,bd);c.onclick=()=>pick(i);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(i)}};car.append(c)});
+    if(i.stock!=null&&Number(i.stock)<=0)bd.append(el('small','pdesc','AGOTADO'));c.append(im,bd);c.onclick=()=>pick(i);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(i)}};car.append(c)});
 }
 $('#cur').onchange=()=>{renderCar();if(sel)showInfo(sel);renderCart()};
 
@@ -304,9 +304,9 @@ const sizesOf=i=>(i.sizes||'').split(',').map(t=>t.trim()).filter(Boolean);
 const colorsOf=i=>(i.colors||'').split(',').map(t=>{const k=t.indexOf(':'),n=(k<0?t:t.slice(0,k)).trim(),h=k<0?'':t.slice(k+1).trim();return{name:n,hex:/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)?h:''}}).filter(c=>c.name);
 function resetChoice(i){const c=colorsOf(i),z=sizesOf(i);selColor=c.length===1?c[0].name:'';selSize=z.length===1?z[0]:'';selQty=1}
 function showInfo(i){
-  const f=$('#info'),cs=colorsOf(i),zs=sizesOf(i),buyable=Number(i.price)>0;
+  const f=$('#info'),cs=colorsOf(i),zs=sizesOf(i),inStock=i.stock==null||Number(i.stock)>0,buyable=Number(i.price)>0&&inStock;
   f.replaceChildren(el('h3',0,i.name),el('div','pr',money(i.price)));
-  if(i.description)f.append(el('p','pdesc',i.description));
+  if(i.description)f.append(el('p','pdesc',i.description));if(!inStock)f.append(el('p','pdesc','Producto agotado temporalmente.'));
   let oC=null,oZ=null,qN=null,qT=null;
   if(cs.length){oC=el('div','opt');const lab=el('span',0,'COLOR: '),cl=el('b',0,selColor||'elige uno');lab.append(cl);const d=el('div','cdots');d.setAttribute('role','group');d.setAttribute('aria-label','Color');
     cs.forEach(c=>{const b=el('button','cdot'+(c.name===selColor?' on':''));b.type='button';b.title=c.name;b.setAttribute('aria-label','Color '+c.name);b.setAttribute('aria-pressed',String(c.name===selColor));
