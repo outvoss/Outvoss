@@ -173,6 +173,15 @@ async function route(ev,session){
 const T=(k,l,t,x={})=>({k,l,t,...x});
 const GROUPS=['superiores','inferiores','exteriores','complementos'];
 const TABS={
+ dotaciones_productos:{label:'Dotaciones: productos',table:'catalog_items',order:'sort_order',
+  hint:'Productos exclusivos del módulo DOTACIONES. Se publican en la categoría que selecciones y se agregan al mismo carrito y flujo de pago del catálogo OUTVOSS. Precio mayor que cero para permitir compra; Visible controla su disponibilidad.',
+  defaults:{name:'Nuevo producto',price:0,stock:null},
+  cols:[T('name','Producto','text'),T('category_id','Categoría de dotaciones','fk',{f:'dotaciones_categories'}),T('price','Precio COP','money'),T('stock','Existencias (vacío = ilimitado)','stock'),T('description','Descripción','text'),T('colors','Colores','text'),T('sizes','Tallas','text'),T('badge','Etiqueta','text'),T('image_url','Imagen','file',{accept:'image/*'}),T('mannequin_video_url','Video (opcional)','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Disponible / visible','bool')]},
+ dotaciones_categorias:{label:'Dotaciones: categorías',table:'catalog_categories',order:'sort_order',eq:['group_key','dotaciones'],defaults:{name:'Nueva categoría de dotaciones',slug:'dotaciones-',group_key:'dotaciones',description:'',sort_order:0,is_active:true},slugFix:true,slugPrefix:'dotaciones-',
+  hint:'Administra las categorías y subcategorías que abre dotaciones-categoria.html. El slug define la dirección; video e imagen se muestran en la ficha dinámica. Mantén el módulo como DOTACIONES.',
+  cols:[T('name','Nombre','text'),T('slug','Identificador / slug','text'),T('group_key','Módulo','ro',{g:()=> 'DOTACIONES'}),T('description','Descripción','text'),T('image_url','Imagen de portada','file',{accept:'image/*'}),T('video_url','Video de categoría','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
+ mediosdotaciones:{label:'Dotaciones: videos de secciones',custom:'slots',page:'dotaciones',
+  hint:'Carga los videos de fondo de las cuatro unidades principales de Dotaciones. También puedes pegar enlaces HTTPS. Los archivos se guardan en el bucket outvoss-media.'},
  productos:{label:'Productos e inventario',table:'store_products',order:'name',sell:true,
   defaults:{name:'Nuevo producto',stock:0,price:0},
   cols:[T('name','Producto','text'),T('sku','SKU','text'),T('price','Precio','money'),T('stock','Inventario','int'),T('low_stock_threshold','Alerta bajo','int'),T('is_active','Visible','bool')]},
@@ -223,7 +232,7 @@ const TABS={
  ajustes:{label:'Ajustes y admins',custom:true}
 };
 
-async function loadLists(){const[a,b]=await Promise.all([sb.from('catalog_categories').select('id,name').order('sort_order'),sb.from('store_categories').select('id,name').order('sort_order')]);lists.catalog_categories=a.data||[];lists.store_categories=b.data||[]}
+async function loadLists(){const[a,b,c]=await Promise.all([sb.from('catalog_categories').select('id,name').order('sort_order'),sb.from('store_categories').select('id,name').order('sort_order'),sb.from('catalog_categories').select('id,name').eq('group_key','dotaciones').order('sort_order')]);lists.catalog_categories=a.data||[];lists.store_categories=b.data||[];lists.dotaciones_categories=c.data||[]}
 let payOk=true;
 async function loadPayCfg(){const{data}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();
   const ms=(data&&data.value&&data.value.methods)||{};payOk=Object.values(ms).some(m=>m&&m.enabled&&String(m.account||'').trim())}
@@ -242,10 +251,10 @@ async function open(key){
   if(cur.custom==='slots')return slots();
   if(cur.custom==='watchcatalog')return watchCatalog();
   if(cur.custom)return settings();
-  let q=sb.from(cur.table).select(cur.sel||'*').order(cur.order,{ascending:cur.asc!==false});if(cur.order2)q=q.order(cur.order2);if(cur.neq)q=q.neq(cur.neq[0],cur.neq[1]);
+  let q=sb.from(cur.table).select(cur.sel||'*').order(cur.order,{ascending:cur.asc!==false});if(cur.order2)q=q.order(cur.order2);if(cur.neq)q=q.neq(cur.neq[0],cur.neq[1]);if(cur.eq)q=q.eq(cur.eq[0],cur.eq[1]);
   const{data,error}=await q;
   if(error)return $('#main').innerHTML=`<p class="empty">${esc(error.message)}</p>`;
-  rows=data||[];render();
+  rows=data||[];if(key==='dotaciones_productos'){const ids=new Set(lists.dotaciones_categories.map(x=>x.id));rows=rows.filter(r=>ids.has(r.category_id))}render();
 }
 function cell(c,r){
   const v=r[c.k],a=`data-id="${r.id}" data-k="${c.k}"`;
@@ -276,6 +285,7 @@ $('#main').addEventListener('change',async e=>{
     val=sb.storage.from('outvoss-media').getPublicUrl(path).data.publicUrl}
   else if(t==='bool')val=el.checked;
   else if(t==='int')val=Math.max(0,parseInt(el.value||0,10));
+  else if(t==='stock')val=el.value.trim()===''?null:Math.max(0,parseInt(el.value,10));
   else if(t==='money'){const n=parseFloat(el.value||0);val=disp==='USD'?Math.round(n*cfg.usd_rate):n}
   else if(t==='fk')val=el.value||null;else val=el.value;
   const{error}=await sb.from(cur.table).update({[k]:val}).eq('id',id);
@@ -285,7 +295,7 @@ $('#main').addEventListener('change',async e=>{
 $('#main').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!cur)return;
   if(b.id==='add'){const d={...cur.defaults};
-    if(cur.slugFix)d.slug='cat-'+Date.now();if(cur.uniq)d.section_key='seccion-'+Date.now().toString(36);
+    if(cur.slugFix)d.slug=(cur.slugPrefix||'cat-')+Date.now();if(cur.uniq)d.section_key='seccion-'+Date.now().toString(36);
     const{error}=await sb.from(cur.table).insert(d);return error?toast(error.message,1):open(cur.key)}
   if(b.dataset.del){if(!confirm('¿Borrar este registro? No se puede deshacer.'))return;
     const{error}=await sb.from(cur.table).delete().eq('id',b.dataset.del);return error?toast(error.message,1):open(cur.key)}
@@ -308,6 +318,13 @@ async function slots(){
   let{data,error}=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
   if(error)return $('#main').innerHTML=`<p class="empty">${esc(error.message)}</p>`;
   rows=data||[];
+  if(cur.page==='dotaciones'&&!rows.length){
+    const defaults=[['corporativos','Fondo · Uniformes corporativos','video',1],['operativa','Fondo · Ropa operativa','video',2],['epp','Fondo · Protección personal EPP','video',3],['kits','Fondo · Kits y dotaciones','video',4]].map(([section_key,label,media_type,sort_order])=>({page:'dotaciones',section_key,label,media_type,url:'',sort_order,is_active:true}));
+    const seeded=await sb.from('site_media').insert(defaults);
+    if(seeded.error)return $('#main').innerHTML=`<p class="empty">No se pudieron crear las casillas de Dotaciones: ${esc(seeded.error.message)}</p>`;
+    const reload=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
+    if(reload.error)return $('#main').innerHTML=`<p class="empty">${esc(reload.error.message)}</p>`;rows=reload.data||[];
+  }
   if(cur.page==='relojeria'&&!rows.length){
     const defaults=[
       ['portada','Portada principal','image',1],
