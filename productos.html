@@ -341,17 +341,17 @@ const payOn=()=>window.OutvossPay?OutvossPay.available(sb):Promise.resolve(false
 payOn().then(v=>{if(v)$('#oGo').textContent='Continuar al pago'});
 $('#fOrder').addEventListener('submit',async e=>{e.preventDefault();
   const m=$('#oMsg'),go=$('#oGo'),mail=$('#oMail').value.trim();m.className='msg';m.textContent='';
-  const finish=()=>{cart=[];saveCart();$('#fOrder').reset();renderCart();m.className='msg ok';m.textContent='¡Pedido recibido! Revisaremos tu comprobante y te escribiremos a '+mail+'.'};
+  const finish=paid=>{cart=[];saveCart();$('#fOrder').reset();renderCart();m.className='msg ok';m.textContent=paid?'¡Pedido recibido! Revisaremos tu comprobante y te escribiremos a '+mail+'.':'¡Pedido recibido! Te escribiremos a '+mail+' para confirmarlo y coordinar el pago y la entrega.'};
   if(await payOn()){
     const lines=cartLines(),units=lines.reduce((t,x)=>t+x.c.qty,0);
     await OutvossPay.open({sb,money,subtotal:lines.reduce((t,x)=>t+x.p.price*x.c.qty,0),itemsLabel:units+(units===1?' producto':' productos'),
       onSubmit:pay=>sb.rpc('place_order',orderParams({p_payment_method:pay.method,p_proof_path:pay.proofPath})),
-      onSubmitError:()=>loadProducts(),onFinished:finish});
+      onSubmitError:()=>loadProducts(),onFinished:()=>finish(true)});
     return}
   go.disabled=true;m.textContent='Enviando pedido…';
   const{error}=await sb.rpc('place_order',orderParams({}));go.disabled=false;
   if(error){m.className='msg err';m.textContent=error.message;await loadProducts();return}
-  finish()});
+  finish(false)});
 
 /* ---------- datos ---------- */
 async function loadProducts(){
