@@ -189,6 +189,10 @@ const TABS={
   cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Prendas','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name+[i.color,i.size?'talla '+i.size:''].filter(Boolean).map((x,k,a)=>(k?', ':' (')+x+(k===a.length-1?')':'')).join('')).join('; ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['contactado','Contactado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
  inicio:{label:'Página principal (tienda)',custom:'slots',page:'inicio',
   hint:'Aquí cargas todo lo de la página principal: los 3 logos (entrada, esquina superior izquierda y pie de página; deben ser imagen PNG o JPG, no video), la portada, el video del maniquí y el fondo de cada sección. Pulsa «Subir imagen o video»; el sistema detecta solo si es imagen o video. Máximo 50 MB por archivo; si pesa más, pega un enlace (por ejemplo de Cloudinary).'},
+ relojeria:{label:'Relojería (imágenes y videos)',custom:'slots',page:'relojeria',
+  hint:'Administra los recursos visuales del módulo Relojería. Puedes cargar imágenes JPG, PNG o WebP y videos MP4/WebM/MOV de hasta 50 MB, o pegar enlaces HTTPS. Cada casilla controla una sección específica de relojeria.html.'},
+ relojeria_catalogo:{label:'Relojería (catálogo de relojes)',custom:'watchcatalog',
+  hint:'Administra los relojes que aparecen en el catálogo público de Relojería. Puedes crear, editar, publicar, ocultar y eliminar modelos; subir fotografía y video, definir precio, colección y colores.'},
  catalogo:{label:'Catálogo de ropa',table:'catalog_items',order:'sort_order',
   hint:'Prendas del catálogo y del maniquí. Colores (opcional): escribe nombre y código separados por dos puntos, y cada color separado por coma. Ejemplo: Blanco:#ffffff, Negro:#111111, Azul:#1e3a8a. Tallas (opcional): S, M, L, XL. Si defines colores o tallas, el cliente debe elegirlos para añadir la prenda al carrito. Con precio 0 la prenda no se puede añadir al carrito.',
   defaults:{name:'Nueva prenda',price:0},
@@ -205,7 +209,7 @@ const TABS={
   cols:[T('category','Subcategoría','sel',{o:[['corte','Estilos de corte'],['barba','Barba'],['premium','Estilismo Premium']]}),T('name','Nombre','text'),T('description','Descripción','text'),T('price','Precio (solo Premium)','money'),T('image_url','Foto','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  medios:{label:'Peluquería y Catálogo (videos y fondos)',table:'site_media',order:'page',order2:'sort_order',neq:['page','inicio'],noAdd:true,noDel:true,
   hint:'Portadas y fondos de las páginas de Peluquería, Catálogo y Productos. Imágenes: JPG, PNG o WebP. Videos: MP4 de hasta 50 MB; si pesa más, pega un enlace (por ejemplo de Cloudinary). En "Tipo" elige si el archivo es video o imagen.',
-  cols:[T('p','Página','ro',{g:r=>({inicio:'Inicio',peluqueria:'Peluquería',catalogo:'Catálogo',productos:'Productos'})[r.page]||r.page}),T('l','Dónde se muestra','ro',{g:r=>r.label||r.section_key}),T('media_type','Tipo','sel',{o:[['video','Video'],['image','Imagen']]}),T('url','Archivo o enlace','file',{accept:'video/*,image/*'}),T('eyebrow','Etiqueta','text'),T('title','Título','text'),T('body','Texto','text'),T('is_active','Visible','bool')]},
+  cols:[T('p','Página','ro',{g:r=>({inicio:'Inicio',peluqueria:'Peluquería',catalogo:'Catálogo',productos:'Productos',relojeria:'Relojería'})[r.page]||r.page}),T('l','Dónde se muestra','ro',{g:r=>r.label||r.section_key}),T('media_type','Tipo','sel',{o:[['video','Video'],['image','Imagen']]}),T('url','Archivo o enlace','file',{accept:'video/*,image/*'}),T('eyebrow','Etiqueta','text'),T('title','Título','text'),T('body','Texto','text'),T('is_active','Visible','bool')]},
  modelos3d:{label:'Modelos 3D de calzado',table:'outvoss_3d_zapatillas',order:'sort_order',defaults:{title:'Nuevo modelo'},
   hint:'Pantalla 3D de la página principal. Pega el enlace del visor 3D (por ejemplo Sketchfab) o sube una imagen/video si no tienes visor.',
   cols:[T('title','Nombre','text'),T('category','Etiqueta','text'),T('embed_url','Enlace del visor 3D','text'),T('media_url','Imagen o video alterno','file',{accept:'image/*,video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
@@ -236,6 +240,7 @@ async function open(key){
   cur={...TABS[key],key};[...$('#nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t===key));
   if(cur.cols&&cur.cols.some(c=>c.t==='fk'))await loadLists();
   if(cur.custom==='slots')return slots();
+  if(cur.custom==='watchcatalog')return watchCatalog();
   if(cur.custom)return settings();
   let q=sb.from(cur.table).select(cur.sel||'*').order(cur.order,{ascending:cur.asc!==false});if(cur.order2)q=q.order(cur.order2);if(cur.neq)q=q.neq(cur.neq[0],cur.neq[1]);
   const{data,error}=await q;
@@ -300,9 +305,25 @@ $('#main').addEventListener('click',async e=>{
 /* ---------- CASILLAS DE IMÁGENES Y VIDEOS (página principal) ---------- */
 const isVideoUrl=u=>/\.(mp4|webm|mov)(\?|$)/i.test(u||'');
 async function slots(){
-  const{data,error}=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
+  let{data,error}=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
   if(error)return $('#main').innerHTML=`<p class="empty">${esc(error.message)}</p>`;
   rows=data||[];
+  if(cur.page==='relojeria'&&!rows.length){
+    const defaults=[
+      ['portada','Portada principal','image',1],
+      ['seleccion_01','Selección destacada · Imagen 1','image',2],
+      ['seleccion_02','Selección destacada · Imagen 2','image',3],
+      ['seleccion_03','Selección destacada · Imagen 3','image',4],
+      ['seleccion_04','Selección destacada · Imagen 4','image',5],
+      ['video_editorial','Video o imagen editorial','video',6],
+      ['fondo_final','Fondo de cierre','image',7]
+    ].map(([section_key,label,media_type,sort_order])=>({page:'relojeria',section_key,label,media_type,url:'',sort_order,is_active:true}));
+    const seeded=await sb.from('site_media').insert(defaults);
+    if(seeded.error)return $('#main').innerHTML=`<p class="empty">No se pudieron crear las casillas de Relojería: ${esc(seeded.error.message)}</p>`;
+    const reload=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
+    if(reload.error)return $('#main').innerHTML=`<p class="empty">${esc(reload.error.message)}</p>`;
+    rows=reload.data||[];
+  }
   $('#main').innerHTML=`<div class="bar"><h2>${cur.label}</h2></div><p class="hint">${esc(cur.hint)}</p>
    <div class="slots">${rows.map(slotCard).join('')||'<p class="empty">Sin casillas</p>'}</div>`;
 }
@@ -343,6 +364,75 @@ $('#main').addEventListener('click',e=>{
   if(!confirm('¿Quitar el archivo de esta casilla? La página volverá a mostrar su fondo por defecto.'))return;
   saveSlot(b.dataset.clear,{url:''});
 });
+
+/* ---------- CATÁLOGO DE RELOJERÍA ---------- */
+let watchCategory=null,watchRows=[],watchEditId=null;
+const WATCH_COLLECTIONS=[['chronova','Cronógrafos'],['valmont','Clásicos ejecutivos'],['korsakov','Mecánicos'],['aurelia','Alta relojería'],['nordvik','Minimalistas'],['sable','Urbanos'],['breguetti','Diseño singular'],['tecton','Deportivos'],['monarch','Ediciones especiales']];
+async function watchCatalog(){
+  $('#main').innerHTML='<p class="empty">Cargando catálogo de relojería…</p>';
+  const{data:cat,error:ce}=await sb.from('catalog_categories').select('id,name,slug').eq('slug','relojeria').maybeSingle();
+  if(ce)return $('#main').innerHTML=`<p class="empty">${esc(ce.message)}</p>`;
+  if(!cat)return $('#main').innerHTML='<p class="empty">No existe la categoría con slug relojeria en catalog_categories. Créala antes de cargar modelos.</p>';
+  watchCategory=cat;
+  const{data,error}=await sb.from('catalog_items').select('id,category_id,name,description,price,image_url,mannequin_video_url,badge,sort_order,is_active,colors,created_at').eq('category_id',cat.id).order('sort_order').order('created_at',{ascending:false});
+  if(error)return $('#main').innerHTML=`<p class="empty">No se pudo cargar el catálogo: ${esc(error.message)}</p>`;
+  watchRows=data||[];
+  $('#main').innerHTML=`<div class="bar"><h2>${cur.label}</h2><span class="stat">${watchRows.length} modelos registrados</span><button class="btn sm" id="watchAdd">+ Agregar reloj</button></div>
+  <p class="hint">${esc(cur.hint)} Los productos visibles se muestran en relojeria.html. Usa la etiqueta de colección tal como aparece en la lista para que el filtro de estilos funcione correctamente. Imágenes y videos: máximo 50 MB por archivo.</p>
+  <section id="watchFormWrap"></section>
+  <div class="slots">${watchRows.map(watchCard).join('')||'<p class="empty">Todavía no hay relojes registrados. Pulsa «Agregar reloj» para crear el primero.</p>'}</div>`;
+  $('#watchAdd').onclick=()=>watchForm();
+  $('#main').querySelectorAll('[data-watch-edit]').forEach(b=>b.onclick=()=>watchForm(watchRows.find(x=>x.id===b.dataset.watchEdit)));
+  $('#main').querySelectorAll('[data-watch-toggle]').forEach(b=>b.onclick=()=>watchToggle(b.dataset.watchToggle));
+  $('#main').querySelectorAll('[data-watch-delete]').forEach(b=>b.onclick=()=>watchDelete(b.dataset.watchDelete));
+}
+function watchCard(r){
+ const img=r.image_url?`<img src="${esc(r.image_url)}" alt="${esc(r.name)}" style="width:100%;height:150px;object-fit:contain;background:#09090b;border-radius:7px">`:'<div class="pv">Sin fotografía</div>';
+ const coll=WATCH_COLLECTIONS.find(x=>x[0]===r.badge)?.[1]||r.badge||'Sin colección';
+ return `<article class="slot">${img}<h3>${esc(r.name)}</h3><div>${esc(coll)} · ${fmtMoney(Number(r.price)||0)}</div><div class="hint">${esc(r.description||'Sin descripción')}</div><div class="hint">${r.mannequin_video_url?'Video cargado':'Sin video'} · Orden ${Number(r.sort_order)||0}</div><div class="srow"><button class="btn sm" data-watch-edit="${r.id}">Editar</button><button class="btn ghost sm" data-watch-toggle="${r.id}">${r.is_active?'Ocultar':'Publicar'}</button><button class="btn del sm" data-watch-delete="${r.id}">Eliminar</button></div><span class="stat">${r.is_active?'Publicado':'Oculto'}</span></article>`;
+}
+function watchForm(r={}){
+ watchEditId=r.id||null;
+ const c=r.badge||'chronova';
+ $('#watchFormWrap').innerHTML=`<form class="slot" id="watchForm" style="margin-bottom:18px;max-width:760px">
+ <h3>${watchEditId?'Editar reloj':'Nuevo reloj'}</h3>
+ <label>Nombre del modelo<input id="wName" required maxlength="120" value="${esc(r.name||'')}"></label>
+ <label>Descripción<input id="wDesc" value="${esc(r.description||'')}"></label>
+ <label>Precio en COP<input id="wPrice" type="number" min="0" step="1000" required value="${Number(r.price)||0}"></label>
+ <label>Colección<select id="wBadge">${WATCH_COLLECTIONS.map(([v,l])=>`<option value="${v}" ${c===v?'selected':''}>${l} (${v})</option>`).join('')}</select></label>
+ <label>Colores (opcional; formato Nombre:#hex, separados por coma)<input id="wColors" placeholder="Plateado:#c0c0c0, Negro:#111111" value="${esc(r.colors||'')}"></label>
+ <label>Fotografía del reloj<input id="wImage" type="file" accept="image/*"></label>
+ <label>O URL de fotografía<input id="wImageUrl" type="url" placeholder="https://…" value="${esc(r.image_url||'')}"></label>
+ <label>Video del reloj<input id="wVideo" type="file" accept="video/*"></label>
+ <label>O URL de video<input id="wVideoUrl" type="url" placeholder="https://…" value="${esc(r.mannequin_video_url||'')}"></label>
+ <label>Orden de aparición<input id="wOrder" type="number" min="0" step="1" value="${Number(r.sort_order)||0}"></label>
+ <label class="chk"><input id="wActive" type="checkbox" ${r.is_active===false?'':'checked'}> Publicar en la página de Relojería</label>
+ <div class="srow"><button class="btn" type="submit" id="wSave">${watchEditId?'Guardar cambios':'Crear reloj'}</button><button class="btn ghost" type="button" id="wCancel">Cancelar</button></div><div class="msg" id="wMsg" role="status"></div></form>`;
+ $('#wCancel').onclick=()=>{$('#watchFormWrap').innerHTML='';watchEditId=null};
+ $('#watchForm').onsubmit=saveWatchProduct;
+}
+async function watchUpload(file,kind){
+ if(!file)return null;if(file.size>50*1024*1024)throw new Error('El archivo supera el límite de 50 MB.');
+ const ok=kind==='image'?file.type.startsWith('image/'):file.type.startsWith('video/');if(!ok)throw new Error(kind==='image'?'Selecciona una imagen válida.':'Selecciona un video válido.');
+ const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path=`relojeria/${kind==='image'?'imagenes':'videos'}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+ const{error}=await sb.storage.from('outvoss-media').upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;
+ return sb.storage.from('outvoss-media').getPublicUrl(path).data.publicUrl;
+}
+async function saveWatchProduct(e){
+ e.preventDefault();const btn=$('#wSave'),msg=$('#wMsg');btn.disabled=true;msg.textContent='Guardando reloj…';
+ try{
+  let imageUrl=$('#wImageUrl').value.trim(),videoUrl=$('#wVideoUrl').value.trim();
+  const imageFile=$('#wImage').files[0],videoFile=$('#wVideo').files[0];
+  if(imageFile)imageUrl=await watchUpload(imageFile,'image');if(videoFile)videoUrl=await watchUpload(videoFile,'video');
+  for(const u of [imageUrl,videoUrl])if(u&&!/^https:\/\//i.test(u))throw new Error('Las direcciones deben comenzar por https://');
+  const payload={category_id:watchCategory.id,name:$('#wName').value.trim(),description:$('#wDesc').value.trim(),price:Number($('#wPrice').value),badge:$('#wBadge').value,colors:$('#wColors').value.trim()||null,image_url:imageUrl||null,mannequin_video_url:videoUrl||null,sort_order:Math.max(0,Number($('#wOrder').value)||0),is_active:$('#wActive').checked};
+  if(!payload.name)throw new Error('Escribe el nombre del reloj.');if(!Number.isFinite(payload.price)||payload.price<0)throw new Error('Escribe un precio válido en COP.');
+  const editing=Boolean(watchEditId);const result=editing?await sb.from('catalog_items').update(payload).eq('id',watchEditId):await sb.from('catalog_items').insert(payload);
+  if(result.error)throw result.error;watchEditId=null;toast(editing?'Reloj actualizado':'Reloj creado');await watchCatalog();
+ }catch(err){msg.textContent=err.message||'No se pudo guardar el reloj.';msg.className='msg err';toast('No se pudo guardar el reloj',1)}finally{btn.disabled=false}
+}
+async function watchToggle(id){const r=watchRows.find(x=>x.id===id);if(!r)return;const{error}=await sb.from('catalog_items').update({is_active:!r.is_active}).eq('id',id);if(error)return toast(error.message,1);toast(r.is_active?'Reloj ocultado':'Reloj publicado');watchCatalog()}
+async function watchDelete(id){const r=watchRows.find(x=>x.id===id);if(!r||!confirm(`¿Eliminar definitivamente el reloj «${r.name}»?`))return;const{error}=await sb.from('catalog_items').delete().eq('id',id);if(error)return toast(error.message,1);toast('Reloj eliminado');watchCatalog()}
 
 /* ---------- AJUSTES + ADMINS ---------- */
 const PAY_NAMES={platinum:'Platino',nequi:'Nequi',daviplata:'Daviplata'};
