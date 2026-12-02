@@ -198,7 +198,7 @@ dialog input,dialog select{width:100%;height:42px;margin-top:5px;padding:0 10px;
 const sb=supabase.createClient('https://vpncwfbinzmvsplsjubf.supabase.co','sb_publishable_cUU3BIEnmhEXbp6XzQdDLA__0uaGHQW');
 const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-let cfg={usd_rate:4000,default_display:'COP'},cats=[],items=[],filter='todos',sel=null,baseUrl='';
+let cfg={usd_rate:4000,default_display:'COP'},cats=[],items=[],cartItems=[],filter='todos',sel=null,baseUrl='';
 const money=n=>$('#cur').value==='USD'?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/cfg.usd_rate):new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)};
 $('#yr').textContent=new Date().getFullYear();
@@ -210,10 +210,11 @@ function setBg(s,m){const v=s.querySelector('.vid');if(!m.url)return;v.classList
   else{const x=document.createElement('video');Object.assign(x,{src:m.url,autoplay:true,loop:true,muted:true,playsInline:true,preload:'metadata'});x.setAttribute('muted','');x.onerror=()=>{v.classList.add('none');x.remove()};v.append(x)}}
 
 async function init(){
-  const [st,ca,it,bn,md,lg]=await Promise.all([
+  const [st,ca,it,di,bn,md,lg]=await Promise.all([
     sb.from('site_settings').select('value').eq('key','general').maybeSingle(),
     sb.from('catalog_categories').select('*').order('sort_order'),
     sb.from('catalog_items').select('*').order('sort_order'),
+    sb.from('dotaciones_items').select('*').order('sort_order'),
     sb.from('bento_cards').select('*, catalog_categories(slug,image_url)').order('slot'),
     sb.from('site_media').select('*').eq('page','catalogo'),
     sb.from('legal_pages').select('slug,title,body').order('sort_order')]);
@@ -223,7 +224,7 @@ async function init(){
   // El catálogo principal es exclusivamente de moda masculina.
   // Las categorías internas de Dotaciones se administran dentro de dotaciones.html.
   cats=(ca.data||[]).filter(c=>c.group_key!=='dotaciones' && !String(c.slug||'').startsWith('dotaciones-') && c.slug!=='dotaciones');
-  items=(it.data||[]).filter(i=>cats.some(c=>c.id===i.category_id));
+  items=(it.data||[]).filter(i=>cats.some(c=>c.id===i.category_id));cartItems=[...items.map(i=>({...i,source:'catalog'})),...(di.data||[]).map(i=>({...i,source:'dotaciones'}))];
   const qc=new URLSearchParams(location.search).get('cat');if(qc&&cats.some(c=>c.slug===qc))filter=qc;
   (md.data||[]).forEach(m=>{
     if(m.section_key==='maniqui_base'){baseUrl=m.url||'';if(m.title)$('[data-m=title]').textContent=m.title;if(baseUrl)playBase();return}
@@ -410,11 +411,11 @@ const ok=u=>/^https:\/\//i.test(u||'');
 let cart=[];try{cart=JSON.parse(localStorage.getItem('outvoss_cart_prendas')||'[]')}catch(e){}
 const saveCart=()=>{try{localStorage.setItem('outvoss_cart_prendas',JSON.stringify(cart))}catch(e){}};
 function addToCart(i,color,size,qty){
-  const add=Math.max(1,qty||1),ex=cart.find(c=>c.id===i.id&&(c.color||'')===(color||'')&&(c.size||'')===(size||''));
-  if(ex){if(ex.qty+add>20){toast('Máximo 20 unidades por prenda');return false}ex.qty+=add}else cart.push({id:i.id,color:color||'',size:size||'',qty:add});
+  const add=Math.max(1,qty||1),ex=cart.find(c=>c.id===i.id&&(c.source||'catalog')===(i.source||'catalog')&&(c.color||'')===(color||'')&&(c.size||'')===(size||''));
+  if(ex){if(ex.qty+add>20){toast('Máximo 20 unidades por prenda');return false}ex.qty+=add}else cart.push({id:i.id,source:i.source||'catalog',color:color||'',size:size||'',qty:add});
   saveCart();renderCart();toast(add+(add===1?' unidad':' unidades')+' de «'+i.name+'» al carrito');
   const b=$('#cbadge');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');return true}
-function cartLines(){return cart.map(c=>({c,i:items.find(x=>x.id===c.id)})).filter(x=>x.i&&Number(x.i.price)>0)}
+function cartLines(){return cart.map(c=>({c,i:cartItems.find(x=>x.id===c.id&&(x.source||'catalog')===(c.source||'catalog'))})).filter(x=>x.i&&Number(x.i.price)>0)}
 function renderCart(){
   const lines=cartLines();cart=lines.map(x=>x.c);saveCart();
   $('#cbadge').textContent=lines.reduce((t,x)=>t+x.c.qty,0);$('#cartTotal').textContent=money(lines.reduce((t,x)=>t+x.i.price*x.c.qty,0));
@@ -438,7 +439,7 @@ $('#cartBtn').onclick=openCart;$('#cartClose').onclick=closeCart;
 $('#cartBack').addEventListener('click',e=>{if(e.target.id==='cartBack')closeCart()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cartBack').hidden)closeCart()});
 const orderParams=extra=>({p_name:$('#oName').value,p_phone:$('#oTel').value,p_email:$('#oMail').value.trim(),
-  p_items:cart.map(c=>({item_id:c.id,quantity:c.qty,size:c.size||null,color:c.color||null})),p_note:$('#oNote').value,...extra});
+  p_items:cart.map(c=>({item_id:c.id,source:c.source||'catalog',quantity:c.qty,size:c.size||null,color:c.color||null})),p_note:$('#oNote').value,...extra});
 const payOn=()=>window.OutvossPay?OutvossPay.available(sb):Promise.resolve(false);
 payOn().then(v=>{if(v)$('#oGo').textContent='Continuar al pago'});
 $('#fOrder').addEventListener('submit',async e=>{e.preventDefault();
