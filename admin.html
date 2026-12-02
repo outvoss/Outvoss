@@ -9,7 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <style>
 :root{--bg:#09090b;--panel:#141418;--line:rgba(214,194,159,.22);--ch:#d6c29f;--chl:#ece0c8;--chd:#94805d;--tx:#f5f3ef;--mut:#a19d94;--bad:#e07a6b;--ok:#9fd6a8}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -63,9 +62,7 @@ td span{color:var(--sand,#e5dec9)}
 .slot .pv img,.slot .pv video{width:100%;height:100%;object-fit:contain}
 .slot .srow{display:flex;gap:8px;flex-wrap:wrap}
 .slot label{margin:0}.slot .chk{display:flex;align-items:center;gap:8px}
-.btn.up2{display:inline-flex;align-items:center;margin:0;font-size:12px;color:#11100c;position:relative;overflow:hidden;cursor:pointer}
-/* Selector de archivos compatible con móviles */
-.slot .up2 input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0;border:0}
+.btn.up2{display:inline-flex;align-items:center;margin:0;font-size:12px;color:#11100c}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .pmtog{display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 12px;position:relative}
 .pmtog input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
@@ -123,7 +120,7 @@ td span{color:var(--sand,#e5dec9)}
 
 <script>
 const SB_URL='https://vpncwfbinzmvsplsjubf.supabase.co';
-const SB_KEY='sb_publishable_cUU3BIEnmhEXbp6XzQdDLA__0uaGHQW';
+const SB_KEY='sb_publishable_cUU3BIEnmhEXbp6XzQdDLA__0uaGHQW'; // clave pública (la misma de app.js)
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -132,89 +129,27 @@ let cfg={usd_rate:4000,default_display:'COP'},disp='COP',lists={},cur=null,rows=
 
 const show=id=>{['sAuth','sPw','sDenied'].forEach(x=>$('#'+x).classList.toggle('on',x===id));$('#sApp').classList.toggle('on',id==='sApp')};
 function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='on'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2400)}
-
-/* CARGA REANUDABLE DE ARCHIVOS */
-async function uploadMedia(file,path){
-  if(!window.tus?.Upload) throw new Error('No se pudo cargar el módulo de carga reanudable. Recarga el administrador.');
-  const {data:{session},error:sessionError}=await sb.auth.getSession();
-  if(sessionError) throw sessionError;
-  if(!session?.access_token) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
-
-  return await new Promise((resolve,reject)=>{
-    let lastPct=-1;
-    const upload=new tus.Upload(file,{
-      endpoint:`https://vpncwfbinzmvsplsjubf.storage.supabase.co/storage/v1/upload/resumable`,
-      chunkSize:6*1024*1024,
-      retryDelays:[0,3000,5000,10000,20000],
-      headers:{authorization:`Bearer ${session.access_token}`,apikey:SB_KEY},
-      metadata:{
-        bucketName:'outvoss-media',
-        objectName:path,
-        contentType:file.type||'application/octet-stream',
-        cacheControl:'3600'
-      },
-      uploadDataDuringCreation:true,
-      removeFingerprintOnSuccess:true,
-      onError(error){reject(new Error(error?.message||'Falló la carga del archivo.'));},
-      onProgress(sent,total){
-        const pct=total?Math.min(100,Math.round(sent/total*100)):0;
-        if(pct!==lastPct){lastPct=pct;toast(`Subiendo ${file.name}: ${pct}%`);}
-      },
-      onSuccess(){
-        const url=sb.storage.from('outvoss-media').getPublicUrl(path).data?.publicUrl;
-        if(!url){reject(new Error('El archivo se subió, pero no se pudo obtener su enlace.'));return;}
-        resolve(url);
-      }
-    });
-    upload.start();
-  });
-}
-function safeUploadName(name){
-  return String(name||'archivo').normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g,'')
-    .replace(/[^\w.-]/g,'_').slice(-120)||'archivo';
-}
-
-const fmtMoney=n=>disp==='USD'
- ?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/cfg.usd_rate)
- :new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
+const fmtMoney=n=>disp==='USD'?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/cfg.usd_rate):new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const fmtDate=d=>d?new Date(d).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):'—';
 
 /* ---------- AUTH ---------- */
 let mode='login';
-$('#aTabs').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  mode=b.dataset.m;
+$('#aTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
   [...$('#aTabs').children].forEach(x=>x.classList.toggle('on',x===b));
-  $('#aPassL').style.display=mode==='login'?'block':'none';
-  $('#aPass').required=mode==='login';
-  $('#aBtn').textContent={
-    login:'Ingresar',
-    signup:'Enviarme el enlace de registro',
-    forgot:'Enviar enlace de recuperación'
-  }[mode];
-  $('#aMsg').textContent='';
-});
+  $('#aPassL').style.display=mode==='login'?'block':'none';$('#aPass').required=mode==='login';
+  $('#aBtn').textContent={login:'Ingresar',signup:'Enviarme el enlace de registro',forgot:'Enviar enlace de recuperación'}[mode];
+  $('#aMsg').textContent=''});
 const aMsg=(t,c)=>{$('#aMsg').textContent=t;$('#aMsg').className='msg '+(c||'')};
-
-$('#aForm').addEventListener('submit',async e=>{
-  e.preventDefault();
+$('#aForm').addEventListener('submit',async e=>{e.preventDefault();
   const email=$('#aEmail').value.trim().toLowerCase();aMsg('Procesando…');
-  if(mode==='login'){
-    const{error}=await sb.auth.signInWithPassword({email,password:$('#aPass').value});
-    if(error)aMsg('Correo o contraseña incorrectos','err');
-  }else if(mode==='signup'){
-    const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:here,shouldCreateUser:true}});
+  if(mode==='login'){const{error}=await sb.auth.signInWithPassword({email,password:$('#aPass').value});if(error)aMsg('Correo o contraseña incorrectos','err');}
+  else if(mode==='signup'){const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:here,shouldCreateUser:true}});
     const ok='Si tu correo está autorizado, te enviamos un enlace para crear tu contraseña. Revisa también la carpeta de spam.';
-    (!error||/database error|autorizado|not allowed|signups/i.test(error.message))?aMsg(ok,'ok'):aMsg(error.message,'err');
-  }else{
-    const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:here});
-    error?aMsg(error.message,'err'):aMsg('Si el correo existe, te enviamos un enlace para restablecer tu contraseña.','ok');
-  }
+    (!error||/database error|autorizado|not allowed|signups/i.test(error.message))?aMsg(ok,'ok'):aMsg(error.message,'err');}
+  else{const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:here});
+    error?aMsg(error.message,'err'):aMsg('Si el correo existe, te enviamos un enlace para restablecer tu contraseña.','ok');}
 });
-
-$('#pwForm').addEventListener('submit',async e=>{
-  e.preventDefault();
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();
   const a=$('#pw1').value,b=$('#pw2').value,m=$('#pwMsg');
   if(a!==b){m.textContent='Las contraseñas no coinciden';m.className='msg err';return}
   const{error}=await sb.auth.updateUser({password:a,data:{has_password:true}});
@@ -222,15 +157,9 @@ $('#pwForm').addEventListener('submit',async e=>{
   m.textContent='Contraseña guardada. Te llevamos al sitio…';m.className='msg ok';
   setTimeout(()=>{location.href='index.html'},900);
 });
+document.addEventListener('click',async e=>{if(e.target.closest('[data-out]')){await sb.auth.signOut();}});
 
-document.addEventListener('click',async e=>{
-  if(e.target.closest('[data-out]'))await sb.auth.signOut();
-});
-
-sb.auth.onAuthStateChange((ev,session)=>{
-  setTimeout(()=>route(ev,session),0);
-});
-
+sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>route(ev,session),0)});
 async function route(ev,session){
   if(!session){show('sAuth');return}
   if(ev==='PASSWORD_RECOVERY'||!session.user.user_metadata?.has_password){show('sPw');return}
@@ -243,117 +172,76 @@ async function route(ev,session){
 /* ---------- CONFIGURACIÓN DE TABLAS ---------- */
 const T=(k,l,t,x={})=>({k,l,t,...x});
 const GROUPS=['superiores','inferiores','exteriores','complementos'];
-
 const TABS={
  productos:{label:'Productos e inventario',table:'store_products',order:'name',sell:true,
   defaults:{name:'Nuevo producto',stock:0,price:0},
   cols:[T('name','Producto','text'),T('sku','SKU','text'),T('price','Precio','money'),T('stock','Inventario','int'),T('low_stock_threshold','Alerta bajo','int'),T('is_active','Visible','bool')]},
-
  tienda:{label:'Tienda: fichas de productos',table:'store_products',order:'sort_order',order2:'name',noAdd:true,noDel:true,
-  hint:'Lo que ve el cliente en la tienda: categoría, descripción, tamaño, etiqueta y hasta 3 fotos por producto.',
-  cols:[T('n','Producto','ro',{g:r=>r.name}),T('category_id','Categoría','fk',{f:'store_categories'}),T('subtitle','Descripción corta','text'),T('description','Descripción completa','text'),T('size_label','Tamaño','text'),T('badge','Etiqueta','text'),T('image_url','Foto 1','file',{accept:'image/*'}),T('image_url_2','Foto 2','file',{accept:'image/*'}),T('image_url_3','Foto 3','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
-
+  hint:'Lo que ve el cliente en la tienda: categoría, descripción, tamaño, etiqueta (ej. NUEVO) y hasta 3 fotos por producto. El nombre, el precio y el inventario se manejan en «Productos e inventario». Los productos con precio 0 no se muestran en la tienda.',
+  cols:[T('n','Producto','ro',{g:r=>r.name}),T('category_id','Categoría','fk',{f:'store_categories'}),T('subtitle','Descripción corta','text'),T('description','Descripción completa','text'),T('size_label','Tamaño (ej. 250 ml)','text'),T('badge','Etiqueta','text'),T('image_url','Foto 1','file',{accept:'image/*'}),T('image_url_2','Foto 2','file',{accept:'image/*'}),T('image_url_3','Foto 3','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  catprod:{label:'Categorías de la tienda',table:'store_categories',order:'sort_order',defaults:{name:'Nueva categoría',slug:'cat-'},slugFix:true,
-  cols:[T('name','Nombre','text'),T('emoji','Ícono','text'),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
-
+  cols:[T('name','Nombre','text'),T('emoji','Ícono (emoji)','text'),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  pedidos:{label:'Pedidos de la tienda',table:'store_orders',order:'created_at',asc:false,noAdd:true,noDel:true,confirm:true,proof:true,
-  hint:'Revisa el comprobante, marca el pago como Verificado y usa «Confirmar y descontar» para registrar la venta y descontar el inventario.',
+  hint:'Pedidos que envían los clientes desde la tienda, ya con su comprobante de transferencia. Revisa el comprobante («Ver comprobante»), marca el pago como Verificado y entonces usa «Confirmar y descontar» para registrar la venta y descontar el inventario.',
   cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Productos','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name).join(', ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['confirmado','Confirmado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
-
  pedidosprendas:{label:'Pedidos de prendas',table:'catalog_orders',order:'created_at',asc:false,noAdd:true,noDel:true,proof:true,
-  hint:'Pedidos de prendas enviados desde el catálogo, con su comprobante de transferencia.',
-  cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Prendas','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name).join('; ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['contactado','Contactado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
-
+  hint:'Pedidos de prendas que envían los clientes desde el catálogo, con su comprobante de transferencia. Revisa el comprobante, marca el pago como Verificado y cambia el estado a medida que contactas y entregas.',
+  cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Prendas','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name+[i.color,i.size?'talla '+i.size:''].filter(Boolean).map((x,k,a)=>(k?', ':' (')+x+(k===a.length-1?')':'')).join('')).join('; ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['contactado','Contactado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
  inicio:{label:'Página principal (tienda)',custom:'slots',page:'inicio',
-  hint:'Carga aquí los logos, la portada, el video del maniquí y los fondos de cada sección. Los logos deben ser imágenes.'},
-
+  hint:'Aquí cargas todo lo de la página principal: los 3 logos (entrada, esquina superior izquierda y pie de página; deben ser imagen PNG o JPG, no video), la portada, el video del maniquí y el fondo de cada sección. Pulsa «Subir imagen o video»; el sistema detecta solo si es imagen o video. Máximo 50 MB por archivo; si pesa más, pega un enlace (por ejemplo de Cloudinary).'},
  catalogo:{label:'Catálogo de ropa',table:'catalog_items',order:'sort_order',
-  hint:'Prendas del catálogo y del maniquí. Puedes indicar colores, tallas, descripción e imágenes.',
+  hint:'Prendas del catálogo y del maniquí. Colores (opcional): escribe nombre y código separados por dos puntos, y cada color separado por coma. Ejemplo: Blanco:#ffffff, Negro:#111111, Azul:#1e3a8a. Tallas (opcional): S, M, L, XL. Si defines colores o tallas, el cliente debe elegirlos para añadir la prenda al carrito. Con precio 0 la prenda no se puede añadir al carrito.',
   defaults:{name:'Nueva prenda',price:0},
-  cols:[T('name','Prenda','text'),T('category_id','Categoría','fk',{f:'catalog_categories'}),T('price','Precio','money'),T('description','Descripción','text'),T('colors','Colores','text'),T('sizes','Tallas','text'),T('badge','Etiqueta','text'),T('image_url','Imagen','file',{accept:'image/*'}),T('mannequin_video_url','Video del maniquí','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
-
+  cols:[T('name','Prenda','text'),T('category_id','Categoría','fk',{f:'catalog_categories'}),T('price','Precio','money'),T('description','Descripción','text'),T('colors','Colores (ej. Blanco:#ffffff, Negro:#111111)','text'),T('sizes','Tallas (ej. S, M, L, XL)','text'),T('badge','Etiqueta','text'),T('image_url','Imagen','file',{accept:'image/*'}),T('mannequin_video_url','Video del maniquí','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  categorias:{label:'Categorías',table:'catalog_categories',order:'sort_order',defaults:{name:'Nueva categoría',slug:'cat-'},slugFix:true,
-  hint:'La imagen se muestra en las tarjetas de categorías.',
+  hint:'La imagen se muestra en las tarjetas del portafolio de la página principal y como respaldo en el bento del catálogo.',
   cols:[T('name','Nombre','text'),T('group_key','Grupo','sel',{o:GROUPS}),T('description','Descripción','text'),T('image_url','Imagen','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
-
- bento:{label:'Tarjetas bento',table:'bento_cards',order:'slot',noAdd:true,noDel:true,
-  hint:'Tarjetas de la parte superior del catálogo.',
+ bento:{label:'Tarjetas bento',table:'bento_cards',order:'slot',noAdd:true,noDel:true,hint:'Las tarjetas de la parte superior del catálogo: una por categoría. Al tocarlas filtran las prendas del maniquí. Si una no tiene imagen propia, usa la de su categoría.',
   cols:[T('s','Posición','ro',{g:r=>'#'+r.slot}),T('title','Título','text'),T('subtitle','Texto corto','text'),T('size','Tamaño','sel',{o:['xl','lg','wide','tall','md','sm']}),T('image_url','Imagen','file',{accept:'image/*'}),T('category_id','Abre categoría','fk',{f:'catalog_categories'}),T('is_active','Visible','bool')]},
-
  servicios:{label:'Servicios peluquería',table:'barber_services',order:'sort_order',defaults:{name:'Nuevo servicio',price:0},
   cols:[T('name','Servicio','text'),T('description','Descripción','text'),T('price','Precio','money'),T('duration_min','Min','int'),T('image_url','Imagen','file',{accept:'image/*'}),T('is_active','Visible','bool')]},
-
  estilos:{label:'Estilos de peluquería',table:'barber_styles',order:'category',order2:'sort_order',defaults:{name:'Nuevo estilo',category:'corte'},
-  hint:'Administra estilos de corte, barba y estilismo premium.',
-  cols:[T('category','Subcategoría','sel',{o:[['corte','Estilos de corte'],['barba','Barba'],['premium','Estilismo Premium']]}),T('name','Nombre','text'),T('description','Descripción','text'),T('price','Precio','money'),T('image_url','Foto','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
-
+  hint:'Catálogo que se abre con «Elegir mi corte». En «Subcategoría» elige dónde aparece. Estilos de corte y Barba muestran foto y nombre (la descripción se ve al ampliar); Estilismo Premium muestra tarjetas flotantes con foto, nombre, descripción y precio.',
+  cols:[T('category','Subcategoría','sel',{o:[['corte','Estilos de corte'],['barba','Barba'],['premium','Estilismo Premium']]}),T('name','Nombre','text'),T('description','Descripción','text'),T('price','Precio (solo Premium)','money'),T('image_url','Foto','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  medios:{label:'Peluquería y Catálogo (videos y fondos)',table:'site_media',order:'page',order2:'sort_order',neq:['page','inicio'],noAdd:true,noDel:true,
-  hint:'Administra portadas y fondos de las páginas de Peluquería, Catálogo y Productos.',
+  hint:'Portadas y fondos de las páginas de Peluquería, Catálogo y Productos. Imágenes: JPG, PNG o WebP. Videos: MP4 de hasta 50 MB; si pesa más, pega un enlace (por ejemplo de Cloudinary). En "Tipo" elige si el archivo es video o imagen.',
   cols:[T('p','Página','ro',{g:r=>({inicio:'Inicio',peluqueria:'Peluquería',catalogo:'Catálogo',productos:'Productos'})[r.page]||r.page}),T('l','Dónde se muestra','ro',{g:r=>r.label||r.section_key}),T('media_type','Tipo','sel',{o:[['video','Video'],['image','Imagen']]}),T('url','Archivo o enlace','file',{accept:'video/*,image/*'}),T('eyebrow','Etiqueta','text'),T('title','Título','text'),T('body','Texto','text'),T('is_active','Visible','bool')]},
-
  modelos3d:{label:'Modelos 3D de calzado',table:'outvoss_3d_zapatillas',order:'sort_order',defaults:{title:'Nuevo modelo'},
-  hint:'Pega el enlace del visor 3D o sube una imagen/video alternativo.',
+  hint:'Pantalla 3D de la página principal. Pega el enlace del visor 3D (por ejemplo Sketchfab) o sube una imagen/video si no tienes visor.',
   cols:[T('title','Nombre','text'),T('category','Etiqueta','text'),T('embed_url','Enlace del visor 3D','text'),T('media_url','Imagen o video alterno','file',{accept:'image/*,video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
-
  citas:{label:'Citas',table:'appointments',sel:'*, clients(full_name,phone,email)',order:'scheduled_at',asc:false,noAdd:true,
-  cols:[T('scheduled_at','Fecha','ro',{g:r=>fmtDate(r.scheduled_at)}),T('c','Cliente','ro',{g:r=>r.clients?.full_name}),T('p','Teléfono','ro',{g:r=>r.clients?.phone}),T('service_name','Servicio','ro',{g:r=>r.service_name}),T('status','Estado','sel',{o:['pendiente','confirmada','completada','cancelada','no_asistio']})]},
-
+  cols:[T('scheduled_at','Fecha','ro',{g:r=>fmtDate(r.scheduled_at)}),T('c','Cliente','ro',{g:r=>r.clients?.full_name}),T('p','Teléfono','ro',{g:r=>r.clients?.phone}),T('service_name','Servicio','ro',{g:r=>r.service_name}),
+   T('status','Estado','sel',{o:['pendiente','confirmada','completada','cancelada','no_asistio']})]},
  clientes:{label:'Clientes (CRM)',table:'client_summary',order:'created_at',asc:false,noAdd:true,noDel:true,
   cols:[T('n','Nombre','ro',{g:r=>r.full_name}),T('p','Teléfono','ro',{g:r=>r.phone}),T('e','Correo','ro',{g:r=>r.email}),T('t','Citas','ro',{g:r=>r.total_appointments}),T('l','Última cita','ro',{g:r=>fmtDate(r.last_appointment)}),T('s','Gastado','ro',{g:r=>fmtMoney(r.total_spent)})]},
-
  solicitudes:{label:'Solicitudes de catálogo',table:'catalog_requests',order:'created_at',asc:false,noAdd:true,
   cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Nombre','ro',{g:r=>r.full_name}),T('c','Contacto','ro',{g:r=>r.contact}),T('ca','Interés','ro',{g:r=>r.category}),T('status','Estado','sel',{o:['nuevo','contactado','cerrado']})]},
-
  ajustes:{label:'Ajustes y admins',custom:true}
 };
 
-async function loadLists(){
-  const[a,b]=await Promise.all([
-    sb.from('catalog_categories').select('id,name').order('sort_order'),
-    sb.from('store_categories').select('id,name').order('sort_order')
-  ]);
-  lists.catalog_categories=a.data||[];
-  lists.store_categories=b.data||[];
-}
+async function loadLists(){const[a,b]=await Promise.all([sb.from('catalog_categories').select('id,name').order('sort_order'),sb.from('store_categories').select('id,name').order('sort_order')]);lists.catalog_categories=a.data||[];lists.store_categories=b.data||[]}
 let payOk=true;
-async function loadPayCfg(){
-  const{data}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();
-  const ms=(data&&data.value&&data.value.methods)||{};
-  payOk=Object.values(ms).some(m=>m&&m.enabled&&String(m.account||'').trim());
-}
+async function loadPayCfg(){const{data}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();
+  const ms=(data&&data.value&&data.value.methods)||{};payOk=Object.values(ms).some(m=>m&&m.enabled&&String(m.account||'').trim())}
 async function boot(){
   const{data:s}=await sb.from('site_settings').select('value').eq('key','general').maybeSingle();
-  if(s)cfg={...cfg,...s.value};
-  disp=cfg.default_display||'COP';
-  $('#curSel').value=disp;
-  await loadLists();
-  await loadPayCfg();
+  if(s)cfg={...cfg,...s.value};disp=cfg.default_display||'COP';$('#curSel').value=disp;
+  await loadLists();await loadPayCfg();
   $('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-t="${k}">${v.label}</button>`).join('');
-  $('#nav').addEventListener('click',e=>{
-    const b=e.target.closest('button');if(b)open(b.dataset.t);
-  });
-  $('#curSel').addEventListener('change',e=>{
-    disp=e.target.value;open(cur?.key||'productos');
-  });
+  $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)open(b.dataset.t)});
+  $('#curSel').addEventListener('change',e=>{disp=e.target.value;open(cur?.key||'productos')});
   open('productos');
 }
-  async function open(key){
-  cur={...TABS[key],key};
-  [...$('#nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t===key));
+async function open(key){
+  cur={...TABS[key],key};[...$('#nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t===key));
   if(cur.cols&&cur.cols.some(c=>c.t==='fk'))await loadLists();
   if(cur.custom==='slots')return slots();
   if(cur.custom)return settings();
-
-  let q=sb.from(cur.table).select(cur.sel||'*').order(cur.order,{ascending:cur.asc!==false});
-  if(cur.order2)q=q.order(cur.order2);
-  if(cur.neq)q=q.neq(cur.neq[0],cur.neq[1]);
-
+  let q=sb.from(cur.table).select(cur.sel||'*').order(cur.order,{ascending:cur.asc!==false});if(cur.order2)q=q.order(cur.order2);if(cur.neq)q=q.neq(cur.neq[0],cur.neq[1]);
   const{data,error}=await q;
   if(error)return $('#main').innerHTML=`<p class="empty">${esc(error.message)}</p>`;
-  rows=data||[];
-  render();
+  rows=data||[];render();
 }
-
 function cell(c,r){
   const v=r[c.k],a=`data-id="${r.id}" data-k="${c.k}"`;
   switch(c.t){
@@ -367,328 +255,136 @@ function cell(c,r){
    default:return `<span>${esc(c.g?c.g(r):v)}</span>`;
   }
 }
-
 function render(){
   const stat=cur.key==='productos'?`<span class="stat">Valor del inventario: ${fmtMoney(rows.reduce((s,r)=>s+r.price*r.stock,0))}</span>`:'';
   const hasAct=cur.sell||cur.confirm||cur.proof||!cur.noDel;
-
   $('#main').innerHTML=`<div class="bar"><h2>${cur.label}</h2>${stat}${cur.noAdd?'':'<button class="btn sm" id="add">+ Agregar</button>'}</div>${cur.proof&&!payOk?'<p class="hint" style="color:var(--bad);font-weight:600">⚠ Aún no has configurado ningún método de pago (Ajustes → Pagos por transferencia). Mientras tanto, tus clientes envían el pedido sin pasar por el pago ni subir comprobante.</p>':''}${cur.hint?`<p class="hint">${esc(cur.hint)}</p>`:''}
   <div class="wrap"><table><thead><tr>${cur.cols.map(c=>`<th>${c.l}</th>`).join('')}${hasAct?'<th></th>':''}</tr></thead><tbody id="tb">
   ${rows.length?rows.map(r=>`<tr class="${cur.key==='productos'&&r.stock<=r.low_stock_threshold?'low':''}">${cur.cols.map(c=>`<td>${cell(c,r)}</td>`).join('')}${hasAct?`<td><div class="act">${cur.proof&&r.proof_path?`<button class="btn ghost sm" data-proof="${r.id}">Ver comprobante</button>`:''}${cur.confirm&&r.status==='nuevo'?`<button class="btn sm" data-confirm="${r.id}">Confirmar y descontar</button>`:''}${cur.sell?`<button class="btn sm" data-sell="${r.id}">Vender</button>`:''}${cur.noDel?'':`<button class="btn del sm" data-del="${r.id}">Borrar</button>`}</div></td>`:''}</tr>`).join(''):`<tr><td colspan="9" class="empty">Sin registros</td></tr>`}
   </tbody></table></div>`;
 }
-
 $('#main').addEventListener('change',async e=>{
-  const el=e.target,id=el.dataset.id;
-  if(!id||!cur)return;
-  const k=el.dataset.k,t=el.dataset.t;
-  let val;
-
-  if(t==='file'){
-    const f=el.files[0];if(!f)return;
-    try{
-      const path=`${cur.table}/${Date.now()}-${safeUploadName(f.name)}`;
-      val=await uploadMedia(f,path);
-    }catch(error){
-      console.error('Error al subir archivo:',error);
-      toast(error.message||'No se pudo subir el archivo.',1);
-      el.value='';
-      return;
-    }
-  }
+  const el=e.target,id=el.dataset.id;if(!id||!cur)return;const k=el.dataset.k,t=el.dataset.t;let val;
+  if(t==='file'){const f=el.files[0];if(!f)return;toast('Subiendo…');
+    const path=`${cur.table}/${Date.now()}-${f.name.replace(/[^\w.-]/g,'_')}`;
+    const{error}=await sb.storage.from('outvoss-media').upload(path,f);if(error)return toast(error.message,1);
+    val=sb.storage.from('outvoss-media').getPublicUrl(path).data.publicUrl}
   else if(t==='bool')val=el.checked;
   else if(t==='int')val=Math.max(0,parseInt(el.value||0,10));
-  else if(t==='money'){
-    const n=parseFloat(el.value||0);
-    val=disp==='USD'?Math.round(n*cfg.usd_rate):n;
-  }
-  else if(t==='fk')val=el.value||null;
-  else val=el.value;
-
+  else if(t==='money'){const n=parseFloat(el.value||0);val=disp==='USD'?Math.round(n*cfg.usd_rate):n}
+  else if(t==='fk')val=el.value||null;else val=el.value;
   const{error}=await sb.from(cur.table).update({[k]:val}).eq('id',id);
-  if(error)return toast(error.message,1);
-  toast('Guardado');
+  if(error)return toast(error.message,1);toast('Guardado');
   if(t==='file'||t==='money'||k==='stock'||k==='low_stock_threshold')open(cur.key);
 });
-
 $('#main').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!cur)return;
-
-  if(b.id==='add'){
-    const d={...cur.defaults};
-    if(cur.slugFix)d.slug='cat-'+Date.now();
-    if(cur.uniq)d.section_key='seccion-'+Date.now().toString(36);
-    const{error}=await sb.from(cur.table).insert(d);
-    return error?toast(error.message,1):open(cur.key);
-  }
-
-  if(b.dataset.del){
-    if(!confirm('¿Borrar este registro? No se puede deshacer.'))return;
-    const{error}=await sb.from(cur.table).delete().eq('id',b.dataset.del);
-    return error?toast(error.message,1):open(cur.key);
-  }
-
-  if(b.dataset.proof){
-    const r=rows.find(x=>x.id===b.dataset.proof);
-    if(!r||!r.proof_path)return;
+  if(b.id==='add'){const d={...cur.defaults};
+    if(cur.slugFix)d.slug='cat-'+Date.now();if(cur.uniq)d.section_key='seccion-'+Date.now().toString(36);
+    const{error}=await sb.from(cur.table).insert(d);return error?toast(error.message,1):open(cur.key)}
+  if(b.dataset.del){if(!confirm('¿Borrar este registro? No se puede deshacer.'))return;
+    const{error}=await sb.from(cur.table).delete().eq('id',b.dataset.del);return error?toast(error.message,1):open(cur.key)}
+  if(b.dataset.proof){const r=rows.find(x=>x.id===b.dataset.proof);if(!r||!r.proof_path)return;
     const{data,error}=await sb.storage.from('payment-proofs').createSignedUrl(r.proof_path,300);
     if(error)return toast(error.message,1);
-    const l=document.createElement('a');
-    l.href=data.signedUrl;l.target='_blank';l.rel='noopener';
-    document.body.append(l);l.click();l.remove();
-    return;
-  }
-
-  if(b.dataset.confirm){
-    if(!confirm('¿Confirmar el pedido? Se registrará la venta y se descontará el inventario.'))return;
+    const l=document.createElement('a');l.href=data.signedUrl;l.target='_blank';l.rel='noopener';document.body.append(l);l.click();l.remove();return}
+  if(b.dataset.confirm){if(!confirm('¿Confirmar el pedido? Se registrará la venta y se descontará el inventario.'))return;
     const{error}=await sb.rpc('confirm_store_order',{p_order_id:b.dataset.confirm});
-    if(error)return toast(error.message.replace(/^.*?:\s*/,''),1);
-    toast('Pedido confirmado, inventario actualizado');
-    return open('pedidos');
-  }
-
-  if(b.dataset.sell){
-    const r=rows.find(x=>x.id===b.dataset.sell);
-    const q=parseInt(prompt(`Unidades vendidas de "${r.name}" (hay ${r.stock}):`,'1'),10);
-    if(!q||q<1)return;
+    if(error)return toast(error.message.replace(/^.*?:\s*/,''),1);toast('Pedido confirmado, inventario actualizado');return open('pedidos')}
+  if(b.dataset.sell){const r=rows.find(x=>x.id===b.dataset.sell);
+    const q=parseInt(prompt(`Unidades vendidas de "${r.name}" (hay ${r.stock}):`,'1'),10);if(!q||q<1)return;
     const{error}=await sb.rpc('register_sale',{p_items:[{product_id:r.id,quantity:q}],p_payment:'efectivo'});
-    if(error)return toast(error.message.replace(/^.*?:\s*/,''),1);
-    toast('Venta registrada, inventario actualizado');
-    open('productos');
-  }
+    if(error)return toast(error.message.replace(/^.*?:\s*/,''),1);toast('Venta registrada, inventario actualizado');open('productos')}
 });
 
-/* ---------- CASILLAS DE IMÁGENES Y VIDEOS ---------- */
-const isVideoUrl=u=>/\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(u||'');
-
+/* ---------- CASILLAS DE IMÁGENES Y VIDEOS (página principal) ---------- */
+const isVideoUrl=u=>/\.(mp4|webm|mov)(\?|$)/i.test(u||'');
 async function slots(){
   const{data,error}=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
   if(error)return $('#main').innerHTML=`<p class="empty">${esc(error.message)}</p>`;
   rows=data||[];
-
   $('#main').innerHTML=`<div class="bar"><h2>${cur.label}</h2></div><p class="hint">${esc(cur.hint)}</p>
    <div class="slots">${rows.map(slotCard).join('')||'<p class="empty">Sin casillas</p>'}</div>`;
 }
-
 function slotCard(r){
-  const prev=r.url
-    ?(r.media_type==='video'
-      ?`<video src="${esc(r.url)}" muted loop playsinline controls preload="metadata"></video>`
-      :`<img src="${esc(r.url)}" alt="">`)
-    :'Sin archivo todavía';
-
-  const texts=r.section_key==='hero'
-    ?`<label>Etiqueta<input data-sid="${r.id}" data-sk="eyebrow" value="${esc(r.eyebrow)}"></label>
-      <label>Título<input data-sid="${r.id}" data-sk="title" value="${esc(r.title)}"></label>
-      <label>Subtítulo<input data-sid="${r.id}" data-sk="subtitle" value="${esc(r.subtitle)}"></label>`
-    :'';
-
-  return `<article class="slot">
-    <h3>${esc(r.label||r.section_key)}</h3>
-    <div class="pv">${prev}</div>
-    <div class="srow">
-      <label class="btn sm up2">
-        Subir imagen o video
-        <input type="file" data-sid="${r.id}" accept="${/^logo/.test(r.section_key)?'image/*':'image/*,video/*'}" aria-label="Seleccionar imagen o video">
-      </label>
-      <button class="btn ghost sm" data-clear="${r.id}" ${r.url?'':'disabled'}>Quitar</button>
-    </div>
-    <label>O pega un enlace<input data-sid="${r.id}" data-sk="url" value="${esc(r.url)}" placeholder="https://…"></label>
-    ${texts}
-    <label class="chk"><input type="checkbox" data-sid="${r.id}" data-sk="is_active" ${r.is_active?'checked':''}> Visible en la página</label>
-  </article>`;
+  const prev=r.url?(r.media_type==='video'?`<video src="${esc(r.url)}" muted loop playsinline controls preload="metadata"></video>`:`<img src="${esc(r.url)}" alt="">`):'Sin archivo todavía';
+  const texts=r.section_key==='hero'?`<label>Etiqueta<input data-sid="${r.id}" data-sk="eyebrow" value="${esc(r.eyebrow)}"></label>
+    <label>Título<input data-sid="${r.id}" data-sk="title" value="${esc(r.title)}"></label>
+    <label>Subtítulo<input data-sid="${r.id}" data-sk="subtitle" value="${esc(r.subtitle)}"></label>`:'';
+  return `<article class="slot"><h3>${esc(r.label||r.section_key)}</h3><div class="pv">${prev}</div>
+    <div class="srow"><label class="btn sm up2">Subir imagen o video<input type="file" hidden data-sid="${r.id}" accept="${/^logo/.test(r.section_key)?'image/*':'image/*,video/*'}"></label>
+    <button class="btn ghost sm" data-clear="${r.id}" ${r.url?'':'disabled'}>Quitar</button></div>
+    <label>O pega un enlace<input data-sid="${r.id}" data-sk="url" value="${esc(r.url)}" placeholder="https://…"></label>${texts}
+    <label class="chk"><input type="checkbox" data-sid="${r.id}" data-sk="is_active" ${r.is_active?'checked':''}> Visible en la página</label></article>`;
 }
-
 async function saveSlot(id,patch){
   const{error}=await sb.from('site_media').update(patch).eq('id',id);
   if(error)return toast(error.message,1);
-  toast('Guardado');
-  slots();
+  toast('Guardado');slots();
 }
-
-/* DETECCIÓN Y SUBIDA DE ARCHIVOS EN PÁGINA PRINCIPAL */
 $('#main').addEventListener('change',async e=>{
-  const el=e.target,id=el.dataset.sid;
-  if(!id||!cur||cur.custom!=='slots')return;
-
-  if(el.type==='file'){
-    const f=el.files&&el.files[0];
-    if(!f)return;
-
+  const el=e.target,id=el.dataset.sid;if(!id||!cur||cur.custom!=='slots')return;
+  if(el.type==='file'){const f=el.files[0];if(!f)return;
+    if(f.size>50*1024*1024)return toast(`El archivo pesa ${Math.round(f.size/1048576)} MB y el máximo es 50 MB. Pega un enlace en su lugar.`,1);
     const row=rows.find(r=>r.id===id);
-    if(!row){
-      toast('No se encontró la casilla seleccionada. Recarga la sección.',1);
-      el.value='';
-      return;
-    }
-
-    const ext=(f.name.split('.').pop()||'').toLowerCase();
-    const videoExt=['mp4','webm','mov','m4v','ogv'];
-    const imageExt=['jpg','jpeg','png','webp','gif','avif'];
-
-    const mediaKind=f.type.startsWith('video/')||videoExt.includes(ext)
-      ?'video'
-      :(f.type.startsWith('image/')||imageExt.includes(ext)?'image':'');
-
-    const isLogo=/^logo/.test(row.section_key);
-
-    toast('Archivo detectado: '+f.name);
-
-    if(isLogo&&mediaKind!=='image'){
-      toast('Los logos deben ser una imagen PNG, JPG o WebP.',1);
-      el.value='';
-      return;
-    }
-
-    if(!isLogo&&!mediaKind){
-      toast('Formato no reconocido. Usa JPG, PNG, WebP, MP4, WebM o MOV.',1);
-      el.value='';
-      return;
-    }
-
-    if(!window.tus?.Upload){
-      toast('No cargó el módulo de subida. Recarga esta página e inténtalo de nuevo.',1);
-      el.value='';
-      return;
-    }
-
-    try{
-      const path=`site_media/${row.section_key}-${Date.now()}-${safeUploadName(f.name)}`;
-      const url=await uploadMedia(f,path);
-      await saveSlot(id,{url,media_type:mediaKind});
-    }catch(error){
-      console.error('Error al subir medio:',error);
-      toast(error.message||'No se pudo subir el archivo.',1);
-    }finally{
-      el.value='';
-    }
-    return;
-  }
-
-  const k=el.dataset.sk;
-  const v=el.type==='checkbox'?el.checked:el.value.trim();
-
-  if(k==='url'&&/^logo/.test(rows.find(r=>r.id===id)?.section_key||'')&&isVideoUrl(v)){
-    return toast('Los logos deben ser una imagen (PNG o JPG), no un video.',1);
-  }
-
+    if(/^logo/.test(row.section_key)&&f.type.startsWith('video/'))return toast('Los logos deben ser una imagen (PNG o JPG), no un video.',1);
+    toast('Subiendo…');
+    const path=`site_media/${row.section_key}-${Date.now()}-${f.name.replace(/[^\w.-]/g,'_')}`;
+    const{error}=await sb.storage.from('outvoss-media').upload(path,f,{contentType:f.type});
+    if(error)return toast(error.message,1);
+    const url=sb.storage.from('outvoss-media').getPublicUrl(path).data.publicUrl;
+    return saveSlot(id,{url,media_type:f.type.startsWith('video/')?'video':'image'})}
+  const k=el.dataset.sk,v=el.type==='checkbox'?el.checked:el.value.trim();
+  if(k==='url'&&/^logo/.test(rows.find(r=>r.id===id)?.section_key||'')&&isVideoUrl(v))return toast('Los logos deben ser una imagen (PNG o JPG), no un video.',1);
   saveSlot(id,k==='url'?{url:v,media_type:isVideoUrl(v)?'video':'image'}:{[k]:v});
 });
-
 $('#main').addEventListener('click',e=>{
-  const b=e.target.closest('[data-clear]');
-  if(!b||!cur||cur.custom!=='slots')return;
+  const b=e.target.closest('[data-clear]');if(!b||!cur||cur.custom!=='slots')return;
   if(!confirm('¿Quitar el archivo de esta casilla? La página volverá a mostrar su fondo por defecto.'))return;
   saveSlot(b.dataset.clear,{url:''});
 });
 
 /* ---------- AJUSTES + ADMINS ---------- */
 const PAY_NAMES={platinum:'Platino',nequi:'Nequi',daviplata:'Daviplata'};
-
 async function settings(){
   const{data:inv}=await sb.from('admin_invites').select('email').order('created_at');
-  const{data:prow}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();
-  const pay=(prow&&prow.value)||{methods:{}};
-
+  const{data:prow}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();const pay=(prow&&prow.value)||{methods:{}};
   $('#main').innerHTML=`<div class="bar"><h2>Ajustes</h2></div><div class="form">
    <label>Tasa de cambio: 1 USD = … COP<input id="sRate" type="number" min="1" step="1" value="${cfg.usd_rate}"></label>
    <label>Moneda que ven los visitantes por defecto<select id="sDisp"><option ${cfg.default_display==='COP'?'selected':''}>COP</option><option ${cfg.default_display==='USD'?'selected':''}>USD</option></select></label>
    <label>Correo de contacto<input id="sMail" type="email" value="${esc(cfg.contact_email)}"></label>
    <label>WhatsApp<input id="sWa" value="${esc(cfg.whatsapp)}" placeholder="+57 300 000 0000"></label>
    <button class="btn" id="sSave">Guardar ajustes</button>
-
    <h2 style="font-size:16px;margin:30px 0 8px">Pagos por transferencia</h2>
    ${payOk?'':'<p style="color:var(--bad);font-weight:600;font-size:13px;margin-bottom:10px">⚠ Ningún método está activo con cuenta. Mientras sea así, los clientes NO verán el flujo de pago.</p>'}
-   <p style="color:var(--mut);font-size:12.5px;margin-bottom:10px">Activa los métodos que quieras ofrecer y escribe la cuenta donde recibirás las transferencias.</p>
-
-   ${Object.keys(PAY_NAMES).map(k=>{
-     const m=(pay.methods&&pay.methods[k])||{};
-     return `<div class="slot" style="margin-bottom:12px">
-       <h3>${PAY_NAMES[k]}</h3>
-       <label class="pmtog"><input type="checkbox" id="pm-${k}-en" ${m.enabled?'checked':''}><span class="sw"></span><b id="pm-${k}-st"></b></label>
-       <label>Nombre que ve el cliente<input id="pm-${k}-name" value="${esc(m.name||PAY_NAMES[k])}"></label>
-       <label>Número de cuenta o celular<input id="pm-${k}-acc" value="${esc(m.account)}" placeholder="Ej. 300 000 0000"></label>
-       <label>Titular de la cuenta<input id="pm-${k}-hold" value="${esc(m.holder)}"></label>
-     </div>`;
-   }).join('')}
-
-   <label>Costo del domicilio en COP<input id="pShip" type="number" min="0" step="1000" value="${esc(pay.shipping_cost==null?'':pay.shipping_cost)}"></label>
+   <p style="color:var(--mut);font-size:12.5px;margin-bottom:10px">Activa los métodos que quieras ofrecer y escribe la cuenta donde recibirás las transferencias. Estos datos los verán los clientes al pagar. Si no activas ninguno, los pedidos se envían sin pago, como antes.</p>
+   ${Object.keys(PAY_NAMES).map(k=>{const m=(pay.methods&&pay.methods[k])||{};return `<div class="slot" style="margin-bottom:12px"><h3>${PAY_NAMES[k]}</h3>
+     <label class="pmtog"><input type="checkbox" id="pm-${k}-en" ${m.enabled?'checked':''}><span class="sw"></span><b id="pm-${k}-st"></b></label>
+     <label>Nombre que ve el cliente<input id="pm-${k}-name" value="${esc(m.name||PAY_NAMES[k])}"></label>
+     <label>Número de cuenta o celular<input id="pm-${k}-acc" value="${esc(m.account)}" placeholder="Ej. 300 000 0000"></label>
+     <label>Titular de la cuenta<input id="pm-${k}-hold" value="${esc(m.holder)}"></label></div>`}).join('')}
+   <label>Costo del domicilio en COP (déjalo vacío si lo coordinas con el cliente)<input id="pShip" type="number" min="0" step="1000" value="${esc(pay.shipping_cost==null?'':pay.shipping_cost)}"></label>
    <label>Tiempo de entrega que ve el cliente<input id="pDel" value="${esc(pay.delivery_time||'A coordinar')}"></label>
    <button class="btn" id="pSave">Guardar pagos</button>
-
    <h2 style="font-size:16px;margin:30px 0 8px">Administradores autorizados</h2>
    <p style="color:var(--mut);font-size:12.5px;margin-bottom:10px">Quien se registre con uno de estos correos y confirme su cuenta obtiene acceso al panel.</p>
    ${(inv||[]).map(i=>`<div class="inv"><span style="flex:1">${esc(i.email)}</span><button class="btn del sm" data-rm="${esc(i.email)}">Quitar</button></div>`).join('')}
-   <div style="display:flex;gap:8px;margin-top:10px"><input id="nMail" type="email" placeholder="correo@ejemplo.com" style="margin:0"><button class="btn sm" id="nAdd" style="height:40px">Autorizar</button></div>
-  </div>`;
-
-  $('#sSave').onclick=async()=>{
-    const v={
-      ...cfg,
-      usd_rate:Number($('#sRate').value)||4000,
-      default_display:$('#sDisp').value,
-      contact_email:$('#sMail').value.trim(),
-      whatsapp:$('#sWa').value.trim()
-    };
-    const{error}=await sb.from('site_settings').update({value:v}).eq('key','general');
-    error?toast(error.message,1):(cfg=v,toast('Ajustes guardados'));
-  };
-
-  Object.keys(PAY_NAMES).forEach(k=>{
-    const en=$('#pm-'+k+'-en'),st=$('#pm-'+k+'-st'),ac=$('#pm-'+k+'-acc');
-    const paint=()=>{
-      st.textContent=en.checked?'ACTIVADO · los clientes lo verán al pagar':'APAGADO · los clientes NO lo ven';
-      st.style.color=en.checked?'var(--ok)':'var(--bad)';
-    };
+   <div style="display:flex;gap:8px;margin-top:10px"><input id="nMail" type="email" placeholder="correo@ejemplo.com" style="margin:0"><button class="btn sm" id="nAdd" style="height:40px">Autorizar</button></div></div>`;
+  $('#sSave').onclick=async()=>{const v={...cfg,usd_rate:Number($('#sRate').value)||4000,default_display:$('#sDisp').value,contact_email:$('#sMail').value.trim(),whatsapp:$('#sWa').value.trim()};
+    const{error}=await sb.from('site_settings').update({value:v}).eq('key','general');error?toast(error.message,1):(cfg=v,toast('Ajustes guardados'))};
+  Object.keys(PAY_NAMES).forEach(k=>{const en=$('#pm-'+k+'-en'),st=$('#pm-'+k+'-st'),ac=$('#pm-'+k+'-acc');
+    const paint=()=>{st.textContent=en.checked?'ACTIVADO · los clientes lo verán al pagar':'APAGADO · los clientes NO lo ven';st.style.color=en.checked?'var(--ok)':'var(--bad)'};
     en.addEventListener('change',paint);
-    ac.addEventListener('input',()=>{
-      if(ac.value.trim()&&!en.checked){en.checked=true;paint()}
-    });
-    paint();
-  });
-
-  $('#pSave').onclick=async()=>{
-    const methods={};
-    for(const k of Object.keys(PAY_NAMES)){
-      methods[k]={
-        enabled:$('#pm-'+k+'-en').checked,
-        name:$('#pm-'+k+'-name').value.trim()||PAY_NAMES[k],
-        subtitle:k==='platinum'?'Transferencia bancaria':'Transferencia '+PAY_NAMES[k],
-        account:$('#pm-'+k+'-acc').value.trim(),
-        holder:$('#pm-'+k+'-hold').value.trim()
-      };
-      if(methods[k].enabled&&!methods[k].account)return toast('Escribe la cuenta de '+PAY_NAMES[k]+' o desactívalo',1);
-    }
-
-    if(!Object.values(methods).some(m=>m.enabled)&&Object.values(methods).some(m=>m.account)&&!confirm('Escribiste cuentas, pero ningún método está ACTIVADO. ¿Guardar así?'))return;
-
-    const sh=$('#pShip').value.trim();
-    const v={
-      methods,
-      shipping_cost:sh===''?null:Math.max(0,Number(sh)||0),
-      delivery_time:$('#pDel').value.trim()||'A coordinar'
-    };
-
-    const{error}=await sb.from('site_settings').upsert({key:'payments',value:v});
-    if(error)return toast(error.message,1);
-    payOk=Object.values(methods).some(m=>m.enabled&&m.account);
-    toast('Pagos guardados');
-    settings();
-  };
-
-  $('#nAdd').onclick=async()=>{
-    const m=$('#nMail').value.trim().toLowerCase();
-    if(!m)return;
-    const{error}=await sb.from('admin_invites').insert({email:m});
-    error?toast(error.message,1):settings();
-  };
-
-  $('#main').querySelectorAll('[data-rm]').forEach(b=>{
-    b.onclick=async()=>{
-      await sb.from('admin_invites').delete().eq('email',b.dataset.rm);
-      settings();
-    };
-  });
+    ac.addEventListener('input',()=>{if(ac.value.trim()&&!en.checked){en.checked=true;paint()}});paint()});
+  $('#pSave').onclick=async()=>{const methods={};
+    for(const k of Object.keys(PAY_NAMES)){methods[k]={enabled:$('#pm-'+k+'-en').checked,name:$('#pm-'+k+'-name').value.trim()||PAY_NAMES[k],subtitle:k==='platinum'?'Transferencia bancaria':'Transferencia '+PAY_NAMES[k],account:$('#pm-'+k+'-acc').value.trim(),holder:$('#pm-'+k+'-hold').value.trim()};
+      if(methods[k].enabled&&!methods[k].account)return toast('Escribe la cuenta de '+PAY_NAMES[k]+' o desactívalo',1)}
+    if(!Object.values(methods).some(m=>m.enabled)&&Object.values(methods).some(m=>m.account)&&!confirm('Escribiste cuentas, pero ningún método está ACTIVADO: tus clientes NO verán el flujo de pago. ¿Guardar así?'))return;
+    const sh=$('#pShip').value.trim(),v={methods,shipping_cost:sh===''?null:Math.max(0,Number(sh)||0),delivery_time:$('#pDel').value.trim()||'A coordinar'};
+    const{error}=await sb.from('site_settings').upsert({key:'payments',value:v});if(error)return toast(error.message,1);payOk=Object.values(methods).some(m=>m.enabled&&m.account);toast('Pagos guardados');settings()};
+  $('#nAdd').onclick=async()=>{const m=$('#nMail').value.trim().toLowerCase();if(!m)return;
+    const{error}=await sb.from('admin_invites').insert({email:m});error?toast(error.message,1):settings()};
+  $('#main').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await sb.from('admin_invites').delete().eq('email',b.dataset.rm);settings()});
 }
 </script>
 </body>
