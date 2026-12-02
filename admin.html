@@ -64,6 +64,13 @@ td span{color:var(--sand,#e5dec9)}
 .slot label{margin:0}.slot .chk{display:flex;align-items:center;gap:8px}
 .btn.up2{display:inline-flex;align-items:center;margin:0;font-size:12px;color:#11100c}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.pmtog{display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 12px;position:relative}
+.pmtog input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.sw{width:48px;height:27px;border-radius:999px;background:#3a3a40;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:left .2s}
+.pmtog input:checked+.sw{background:#2f9e5b}.pmtog input:checked+.sw::after{left:24px}
+.pmtog input:focus-visible+.sw{outline:2px solid var(--ch);outline-offset:2px}
+.pmtog b{font-size:12.5px;letter-spacing:.02em}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -352,7 +359,7 @@ async function settings(){
    ${payOk?'':'<p style="color:var(--bad);font-weight:600;font-size:13px;margin-bottom:10px">⚠ Ningún método está activo con cuenta. Mientras sea así, los clientes NO verán el flujo de pago.</p>'}
    <p style="color:var(--mut);font-size:12.5px;margin-bottom:10px">Activa los métodos que quieras ofrecer y escribe la cuenta donde recibirás las transferencias. Estos datos los verán los clientes al pagar. Si no activas ninguno, los pedidos se envían sin pago, como antes.</p>
    ${Object.keys(PAY_NAMES).map(k=>{const m=(pay.methods&&pay.methods[k])||{};return `<div class="slot" style="margin-bottom:12px"><h3>${PAY_NAMES[k]}</h3>
-     <label class="chk"><input type="checkbox" id="pm-${k}-en" ${m.enabled?'checked':''}> Ofrecer este método de pago</label>
+     <label class="pmtog"><input type="checkbox" id="pm-${k}-en" ${m.enabled?'checked':''}><span class="sw"></span><b id="pm-${k}-st"></b></label>
      <label>Nombre que ve el cliente<input id="pm-${k}-name" value="${esc(m.name||PAY_NAMES[k])}"></label>
      <label>Número de cuenta o celular<input id="pm-${k}-acc" value="${esc(m.account)}" placeholder="Ej. 300 000 0000"></label>
      <label>Titular de la cuenta<input id="pm-${k}-hold" value="${esc(m.holder)}"></label></div>`}).join('')}
@@ -365,9 +372,14 @@ async function settings(){
    <div style="display:flex;gap:8px;margin-top:10px"><input id="nMail" type="email" placeholder="correo@ejemplo.com" style="margin:0"><button class="btn sm" id="nAdd" style="height:40px">Autorizar</button></div></div>`;
   $('#sSave').onclick=async()=>{const v={...cfg,usd_rate:Number($('#sRate').value)||4000,default_display:$('#sDisp').value,contact_email:$('#sMail').value.trim(),whatsapp:$('#sWa').value.trim()};
     const{error}=await sb.from('site_settings').update({value:v}).eq('key','general');error?toast(error.message,1):(cfg=v,toast('Ajustes guardados'))};
+  Object.keys(PAY_NAMES).forEach(k=>{const en=$('#pm-'+k+'-en'),st=$('#pm-'+k+'-st'),ac=$('#pm-'+k+'-acc');
+    const paint=()=>{st.textContent=en.checked?'ACTIVADO · los clientes lo verán al pagar':'APAGADO · los clientes NO lo ven';st.style.color=en.checked?'var(--ok)':'var(--bad)'};
+    en.addEventListener('change',paint);
+    ac.addEventListener('input',()=>{if(ac.value.trim()&&!en.checked){en.checked=true;paint()}});paint()});
   $('#pSave').onclick=async()=>{const methods={};
     for(const k of Object.keys(PAY_NAMES)){methods[k]={enabled:$('#pm-'+k+'-en').checked,name:$('#pm-'+k+'-name').value.trim()||PAY_NAMES[k],subtitle:k==='platinum'?'Transferencia bancaria':'Transferencia '+PAY_NAMES[k],account:$('#pm-'+k+'-acc').value.trim(),holder:$('#pm-'+k+'-hold').value.trim()};
       if(methods[k].enabled&&!methods[k].account)return toast('Escribe la cuenta de '+PAY_NAMES[k]+' o desactívalo',1)}
+    if(!Object.values(methods).some(m=>m.enabled)&&Object.values(methods).some(m=>m.account)&&!confirm('Escribiste cuentas, pero ningún método está ACTIVADO: tus clientes NO verán el flujo de pago. ¿Guardar así?'))return;
     const sh=$('#pShip').value.trim(),v={methods,shipping_cost:sh===''?null:Math.max(0,Number(sh)||0),delivery_time:$('#pDel').value.trim()||'A coordinar'};
     const{error}=await sb.from('site_settings').upsert({key:'payments',value:v});if(error)return toast(error.message,1);payOk=Object.values(methods).some(m=>m.enabled&&m.account);toast('Pagos guardados');settings()};
   $('#nAdd').onclick=async()=>{const m=$('#nMail').value.trim().toLowerCase();if(!m)return;
