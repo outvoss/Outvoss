@@ -215,7 +215,7 @@ async function init(){
     sb.from('catalog_categories').select('*').order('sort_order'),
     sb.from('catalog_items').select('*').order('sort_order'),
     sb.from('dotaciones_items').select('*').order('sort_order'),
-    sb.from('bento_cards').select('*, catalog_categories(slug,image_url)').order('slot'),
+    sb.from('bento_cards').select('*, catalog_categories(slug,image_url,group_key)').order('slot'),
     sb.from('site_media').select('*').eq('page','catalogo'),
     sb.from('legal_pages').select('slug,title,body').order('sort_order')]);
   if(st.data)cfg={...cfg,...st.data.value};
@@ -238,9 +238,14 @@ async function init(){
     return slug==='dotaciones' || title==='dotaciones';
   };
   const bentoCards=(bn.data||[]).filter(c=>{
-    const slug=String(c.catalog_categories?.slug||'').toLowerCase();
-    if(slug.startsWith('dotaciones-'))return false;
-    return !c.catalog_categories?.group_key || c.catalog_categories.group_key!=='dotaciones' || isDotacionesRoot(c);
+    const category=c.catalog_categories;
+    // Las tarjetas sin categoría asociada se conservan. La categoría raíz
+    // DOTACIONES también se conserva como acceso al módulo empresarial.
+    if(!category)return true;
+    const slug=String(category.slug||'').toLowerCase();
+    if(slug==='dotaciones')return true;
+    if(category.group_key==='dotaciones' || slug.startsWith('dotaciones-'))return false;
+    return true;
   });
   // Evita duplicados y garantiza una tarjeta que siempre abre la página Dotaciones.
   if(!bentoCards.some(isDotacionesRoot)){
