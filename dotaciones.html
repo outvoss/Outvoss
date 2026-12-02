@@ -1034,6 +1034,258 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* ================= FOOTER UNIFICADO OUTVOSS ================= */
+    :root {
+      --bg-black: #09090b;
+      --bg-graphite: #141418;
+      --surface-glass: rgba(20, 20, 24, 0.80);
+      --ivory: #f5f3ef;
+      --sand: #e5dec9;
+      --text-secondary: #a19d94;
+      --champagne: #d6c29f;
+      --champagne-light: #ece0c8;
+      --champagne-dark: #94805d;
+      --border-subtle: rgba(214, 194, 159, 0.22);
+      --border-strong: rgba(214, 194, 159, 0.55);
+      --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+      --neu-surface: #16161a;
+      --neu-dark: #040405;
+      --neu-light: #25252c;
+    }
+
+    .site-footer .hidden { display: none !important; }
+
+    .site-footer a:focus-visible,
+    .site-footer button:focus-visible,
+    .modal-backdrop a:focus-visible,
+    .modal-backdrop button:focus-visible,
+    .modal-backdrop input:focus-visible,
+    .modal-backdrop select:focus-visible,
+    dialog.legal-dialog a:focus-visible,
+    dialog.legal-dialog button:focus-visible {
+      outline: 2px solid var(--champagne-light);
+      outline-offset: 2px;
+    }
+
+    .site-footer .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ivory); flex-shrink: 0; }
+
+    .site-footer .brand-crest {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--champagne);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--champagne);
+    }
+
+    .site-footer .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .site-footer .brand-name { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; letter-spacing: 2.6px; }
+    .site-footer .brand-sub { font-size: 8.5px; letter-spacing: 2.2px; color: var(--champagne); }
+
+    .site-footer .btn-solid-champagne,
+    .site-footer .btn-outline-champagne,
+    .modal-backdrop .btn-solid-champagne,
+    .modal-backdrop .btn-outline-champagne {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .site-footer .btn-solid-champagne,
+    .modal-backdrop .btn-solid-champagne {
+      height: 44px;
+      padding: 0 24px;
+      border-radius: 4px;
+      border: none;
+      background: linear-gradient(135deg, var(--champagne-light) 0%, var(--champagne) 55%, var(--champagne-dark) 100%);
+      color: #11100c;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      box-shadow: 0 10px 28px rgba(214, 194, 159, 0.20);
+      transition: transform 0.25s var(--ease-luxury), box-shadow 0.25s ease;
+    }
+
+    .site-footer .btn-solid-champagne:hover,
+    .modal-backdrop .btn-solid-champagne:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(214, 194, 159, 0.32); }
+
+    .site-footer .btn-outline-champagne,
+    .modal-backdrop .btn-outline-champagne {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: rgba(214, 194, 159, 0.08);
+      color: var(--champagne-light);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .site-footer .btn-outline-champagne:hover,
+    .modal-backdrop .btn-outline-champagne:hover { background: var(--champagne); color: #11100c; }
+
+    .site-footer .btn-neu {
+      border: 0;
+      border-radius: 12px;
+      background: var(--neu-surface);
+      color: var(--champagne-light);
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 6px 6px 12px var(--neu-dark), -5px -5px 11px var(--neu-light);
+      transition: box-shadow 0.15s ease, color 0.2s ease;
+    }
+
+    .site-footer .btn-neu:hover { color: #fff; }
+    .site-footer .btn-neu:active { box-shadow: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light); }
+
+    .site-footer { position: relative; z-index: 30; background: #070709; border-top: 1px solid var(--border-subtle); padding: 44px 48px 28px; color: var(--ivory); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    .site-footer .footer-inner { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; align-items: center; }
+
+    .site-footer .footer-heading { display: block; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--champagne); margin-bottom: 8px; }
+    .site-footer .footer-note { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+
+    .site-footer .footer-links { list-style: none; display: grid; gap: 8px; margin-top: 12px; }
+    .site-footer .footer-links a { color: var(--text-secondary); text-decoration: none; font-size: 13px; transition: color 0.2s ease; }
+    .site-footer .footer-links a:hover { color: var(--champagne-light); }
+
+    .site-footer .align-end { display: flex; justify-content: flex-end; }
+    .site-footer .footer-cta-group { gap: 12px; align-items: center; flex-wrap: wrap; }
+
+    .site-footer .legal-strip {
+      max-width: 1280px;
+      margin: 28px auto 0;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .site-footer .legal-copy { margin-right: auto; font-size: 12.5px; color: var(--text-secondary); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 7, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+      padding: 20px;
+      color: var(--ivory);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .modal-backdrop .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg-graphite);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 28px;
+    }
+
+    .modal-backdrop .eyebrow { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 2.6px; color: var(--champagne); margin-bottom: 12px; }
+    .modal-backdrop .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .modal-backdrop .modal-close { background: none; border: none; color: var(--text-secondary); font-size: 16px; cursor: pointer; }
+    .modal-backdrop .modal-title { font-family: 'Cinzel', serif; font-size: 24px; margin-bottom: 20px; }
+
+    .modal-backdrop .booking-form { display: flex; flex-direction: column; gap: 14px; }
+    .modal-backdrop .booking-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+
+    .modal-backdrop .booking-form input,
+    .modal-backdrop .booking-form select {
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #09090b;
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .modal-backdrop .form-err { min-height: 16px; font-size: 12.5px; color: #e07a6b; }
+
+    .modal-backdrop .booking-success {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 6px;
+      background: rgba(214, 194, 159, 0.12);
+      border: 1px solid var(--champagne);
+      font-size: 13px;
+      color: var(--champagne-light);
+    }
+
+    dialog.legal-dialog {
+      margin: auto;
+      width: min(94vw, 460px);
+      max-height: 88vh;
+      overflow: auto;
+      background: var(--bg-graphite);
+      color: var(--ivory);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 26px;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    dialog.legal-dialog::backdrop { background: rgba(5, 5, 7, 0.82); backdrop-filter: blur(6px); }
+    dialog.legal-dialog h3 { font-family: 'Cinzel', serif; font-size: 20px; margin-bottom: 14px; }
+    dialog.legal-dialog .legal-body { white-space: pre-line; color: var(--text-secondary); font-size: 14px; line-height: 1.65; margin-bottom: 18px; }
+
+    @media (max-width: 1180px) {
+      .site-footer .brand-sub { display: none; }
+    }
+
+    @media (max-width: 960px) {
+      .site-footer { padding: 36px 18px 24px; }
+      .site-footer .footer-inner { grid-template-columns: 1fr; }
+      .site-footer .align-end { justify-content: flex-start; }
+    }
+
+    @media (max-width: 480px) {
+      .site-footer .btn-outline-champagne,
+      .modal-backdrop .btn-outline-champagne { padding: 0 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .site-footer *,
+      .site-footer *::before,
+      .site-footer *::after,
+      .modal-backdrop *,
+      .modal-backdrop *::before,
+      .modal-backdrop *::after,
+      dialog.legal-dialog,
+      dialog.legal-dialog *,
+      dialog.legal-dialog *::before,
+      dialog.legal-dialog *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -1838,7 +2090,56 @@
       }
     })();
   </script>
+
+  <!-- FOOTER UNIFICADO OUTVOSS -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <div class="footer-brand">
+          <span class="brand-crest">OV</span>
+          <div class="brand-text"><span class="brand-name">OUTVOSS</span><span class="brand-sub">MÁS ALLÁ DE LO ORDINARIO · SÉ DUEÑO DE TU ESTILO</span></div>
+        </div>
+        <p class="footer-note">Moda Masculina Contemporánea & Grooming Privado · Colombia</p>
+        <ul class="footer-links">
+          <li><a href="index.html">Inicio</a></li><li><a href="catalogo.html">Catálogo</a></li><li><a href="productos.html">Productos</a></li><li><a href="peluqueria.html">Peluquería</a></li><li><a href="dotaciones.html">Dotaciones</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <span class="footer-heading">CANALES DE ATENCIÓN</span>
+        <p class="footer-note">Catálogo Digital & Asesoría Personalizada</p>
+        <p class="footer-note" id="fMail">contacto@outvoss.com</p>
+        <p class="footer-note" id="fWa"></p>
+      </div>
+      <div class="footer-col align-end footer-cta-group">
+        <a class="btn-outline-champagne" href="peluqueria.html">Peluquería</a>
+        <button class="btn-solid-champagne" data-open-outvoss-modal type="button">Atención OUTVOSS</button>
+      </div>
+    </div>
+    <div class="legal-strip">
+      <span class="legal-copy">© <span id="footerYear"></span> OUTVOSS. Todos los derechos reservados.</span>
+      <span id="legalBtns" style="display:contents"></span>
+      <a class="btn-neu" href="admin.html" style="display:inline-block;text-decoration:none">Acceso administración</a>
+    </div>
+  </footer>
+  <div class="modal-backdrop" id="outvossModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-top"><span class="eyebrow">ATENCIÓN OUTVOSS</span><button class="modal-close" id="closeOutvossModalBtn" type="button" aria-label="Cerrar">✕</button></div>
+      <h3 class="modal-title">Asesoría & Catálogo</h3>
+      <form class="booking-form" id="outvossForm">
+        <label><span>Categoría de Interés</span><select id="outvossCategorySelect">
+          <option value="Dotaciones empresariales">Dotaciones empresariales</option><option value="Uniformes corporativos">Uniformes corporativos</option><option value="Ropa operativa">Ropa operativa</option><option value="Elementos de protección personal">Elementos de protección personal</option><option value="Kits empresariales">Kits empresariales</option>
+        </select></label>
+        <label><span>Tu Nombre</span><input type="text" id="outvossClientName" placeholder="Tu nombre" required minlength="2" maxlength="100"></label>
+        <label><span>WhatsApp o Correo de Contacto</span><input type="text" id="outvossClientContact" placeholder="Tu medio de contacto" required minlength="5" maxlength="120"></label>
+        <p class="form-err" id="outvossErr" role="alert"></p><button type="submit">Solicitar asesoría</button>
+      </form>
+      <div class="booking-success" id="outvossSuccess"><strong>Solicitud registrada.</strong><p id="outvossConfirmText"></p></div>
+    </div>
+  </div>
+  <dialog class="legal-dialog" id="legalDialog"><h3 id="legalTitle"></h3><div class="legal-body" id="legalBody"></div><button type="button" id="legalClose">Cerrar</button></dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="app.js"></script>
   <script src="dotaciones-conexion.js"></script>
 </body>
 </html>
