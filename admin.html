@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <style>
 :root{--bg:#09090b;--panel:#141418;--line:rgba(214,194,159,.22);--ch:#d6c29f;--chl:#ece0c8;--chd:#94805d;--tx:#f5f3ef;--mut:#a19d94;--bad:#e07a6b;--ok:#9fd6a8}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -129,6 +130,29 @@ let cfg={usd_rate:4000,default_display:'COP'},disp='COP',lists={},cur=null,rows=
 
 const show=id=>{['sAuth','sPw','sDenied'].forEach(x=>$('#'+x).classList.toggle('on',x===id));$('#sApp').classList.toggle('on',id==='sApp')};
 function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='on'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2400)}
+// Carga reanudable TUS con progreso. La URL solo se guarda en la BD tras confirmar Storage.
+async function uploadMedia(file,path){
+  if(!window.tus?.Upload) throw new Error('No se pudo cargar el módulo de carga reanudable. Recarga el administrador.');
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
+  if(sessionError) throw sessionError;
+  if(!session?.access_token) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+  return await new Promise((resolve,reject)=>{
+    let lastPct=-1;
+    const upload=new tus.Upload(file,{
+      endpoint:`${SB_URL}/storage/v1/upload/resumable`,
+      retryDelays:[0,1000,3000,5000,10000,20000],
+      headers:{authorization:`Bearer ${session.access_token}`,apikey:SB_KEY},
+      metadata:{bucketName:'outvoss-media',objectName:path,contentType:file.type||'application/octet-stream',cacheControl:'3600'},
+      uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
+      onError(error){reject(new Error(error?.message||'Falló la carga del archivo.'));},
+      onProgress(sent,total){const pct=total?Math.min(100,Math.round(sent/total*100)):0;if(pct!==lastPct){lastPct=pct;toast(`Subiendo ${file.name}: ${pct}%`);}},
+      onSuccess(){const url=sb.storage.from('outvoss-media').getPublicUrl(path).data?.publicUrl;if(!url){reject(new Error('El archivo se subió, pero no se pudo obtener su enlace.'));return;}resolve(url);}
+    });
+    upload.start();
+  });
+}
+function safeUploadName(name){return String(name||'archivo').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^\\w.-]/g,'_').slice(-120)||'archivo';}
+
 const fmtMoney=n=>disp==='USD'?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/cfg.usd_rate):new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const fmtDate=d=>d?new Date(d).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):'—';
 
@@ -188,7 +212,7 @@ const TABS={
   hint:'Pedidos de prendas que envían los clientes desde el catálogo, con su comprobante de transferencia. Revisa el comprobante, marca el pago como Verificado y cambia el estado a medida que contactas y entregas.',
   cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Prendas','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name+[i.color,i.size?'talla '+i.size:''].filter(Boolean).map((x,k,a)=>(k?', ':' (')+x+(k===a.length-1?')':'')).join('')).join('; ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['contactado','Contactado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
  inicio:{label:'Página principal (tienda)',custom:'slots',page:'inicio',
-  hint:'Aquí cargas todo lo de la página principal: los 3 logos (entrada, esquina superior izquierda y pie de página; deben ser imagen PNG o JPG, no video), la portada, el video del maniquí y el fondo de cada sección. Pulsa «Subir imagen o video»; el sistema detecta solo si es imagen o video. Máximo 50 MB por archivo; si pesa más, pega un enlace (por ejemplo de Cloudinary).'},
+  hint:'Aquí cargas todo lo de la página principal: los 3 logos (entrada, esquina superior izquierda y pie de página; deben ser imagen PNG o JPG, no video), la portada, el video del maniquí y el fondo de cada sección. Pulsa «Subir imagen o video»; el sistema detecta solo si es imagen o video. La carga admite transferencia reanudable; el tamaño máximo depende del límite configurado en Supabase Storage.'},
  catalogo:{label:'Catálogo de ropa',table:'catalog_items',order:'sort_order',
   hint:'Prendas del catálogo y del maniquí. Colores (opcional): escribe nombre y código separados por dos puntos, y cada color separado por coma. Ejemplo: Blanco:#ffffff, Negro:#111111, Azul:#1e3a8a. Tallas (opcional): S, M, L, XL. Si defines colores o tallas, el cliente debe elegirlos para añadir la prenda al carrito. Con precio 0 la prenda no se puede añadir al carrito.',
   defaults:{name:'Nueva prenda',price:0},
@@ -204,7 +228,7 @@ const TABS={
   hint:'Catálogo que se abre con «Elegir mi corte». En «Subcategoría» elige dónde aparece. Estilos de corte y Barba muestran foto y nombre (la descripción se ve al ampliar); Estilismo Premium muestra tarjetas flotantes con foto, nombre, descripción y precio.',
   cols:[T('category','Subcategoría','sel',{o:[['corte','Estilos de corte'],['barba','Barba'],['premium','Estilismo Premium']]}),T('name','Nombre','text'),T('description','Descripción','text'),T('price','Precio (solo Premium)','money'),T('image_url','Foto','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  medios:{label:'Peluquería y Catálogo (videos y fondos)',table:'site_media',order:'page',order2:'sort_order',neq:['page','inicio'],noAdd:true,noDel:true,
-  hint:'Portadas y fondos de las páginas de Peluquería, Catálogo y Productos. Imágenes: JPG, PNG o WebP. Videos: MP4 de hasta 50 MB; si pesa más, pega un enlace (por ejemplo de Cloudinary). En "Tipo" elige si el archivo es video o imagen.',
+  hint:'Portadas y fondos de las páginas de Peluquería, Catálogo y Productos. Imágenes: JPG, PNG o WebP. Videos: carga reanudable; el tamaño máximo depende del límite configurado en Supabase Storage. Si supera ese límite, pega un enlace externo. En "Tipo" elige si el archivo es video o imagen.',
   cols:[T('p','Página','ro',{g:r=>({inicio:'Inicio',peluqueria:'Peluquería',catalogo:'Catálogo',productos:'Productos'})[r.page]||r.page}),T('l','Dónde se muestra','ro',{g:r=>r.label||r.section_key}),T('media_type','Tipo','sel',{o:[['video','Video'],['image','Imagen']]}),T('url','Archivo o enlace','file',{accept:'video/*,image/*'}),T('eyebrow','Etiqueta','text'),T('title','Título','text'),T('body','Texto','text'),T('is_active','Visible','bool')]},
  modelos3d:{label:'Modelos 3D de calzado',table:'outvoss_3d_zapatillas',order:'sort_order',defaults:{title:'Nuevo modelo'},
   hint:'Pantalla 3D de la página principal. Pega el enlace del visor 3D (por ejemplo Sketchfab) o sube una imagen/video si no tienes visor.',
@@ -265,10 +289,10 @@ function render(){
 }
 $('#main').addEventListener('change',async e=>{
   const el=e.target,id=el.dataset.id;if(!id||!cur)return;const k=el.dataset.k,t=el.dataset.t;let val;
-  if(t==='file'){const f=el.files[0];if(!f)return;toast('Subiendo…');
-    const path=`${cur.table}/${Date.now()}-${f.name.replace(/[^\w.-]/g,'_')}`;
-    const{error}=await sb.storage.from('outvoss-media').upload(path,f);if(error)return toast(error.message,1);
-    val=sb.storage.from('outvoss-media').getPublicUrl(path).data.publicUrl}
+  if(t==='file'){const f=el.files[0];if(!f)return;
+    try{const path=`${cur.table}/${Date.now()}-${safeUploadName(f.name)}`;val=await uploadMedia(f,path);}
+    catch(error){console.error('Error al subir archivo:',error);toast(error.message||'No se pudo subir el archivo.',1);el.value='';return;}
+  }
   else if(t==='bool')val=el.checked;
   else if(t==='int')val=Math.max(0,parseInt(el.value||0,10));
   else if(t==='money'){const n=parseFloat(el.value||0);val=disp==='USD'?Math.round(n*cfg.usd_rate):n}
@@ -325,15 +349,18 @@ async function saveSlot(id,patch){
 $('#main').addEventListener('change',async e=>{
   const el=e.target,id=el.dataset.sid;if(!id||!cur||cur.custom!=='slots')return;
   if(el.type==='file'){const f=el.files[0];if(!f)return;
-    if(f.size>50*1024*1024)return toast(`El archivo pesa ${Math.round(f.size/1048576)} MB y el máximo es 50 MB. Pega un enlace en su lugar.`,1);
     const row=rows.find(r=>r.id===id);
-    if(/^logo/.test(row.section_key)&&f.type.startsWith('video/'))return toast('Los logos deben ser una imagen (PNG o JPG), no un video.',1);
-    toast('Subiendo…');
-    const path=`site_media/${row.section_key}-${Date.now()}-${f.name.replace(/[^\w.-]/g,'_')}`;
-    const{error}=await sb.storage.from('outvoss-media').upload(path,f,{contentType:f.type});
-    if(error)return toast(error.message,1);
-    const url=sb.storage.from('outvoss-media').getPublicUrl(path).data.publicUrl;
-    return saveSlot(id,{url,media_type:f.type.startsWith('video/')?'video':'image'})}
+    if(!row){toast('No se encontró la casilla seleccionada. Recarga la sección.',1);return;}
+    const isLogo=/^logo/.test(row.section_key);
+    if(isLogo&&!f.type.startsWith('image/')){toast('Los logos deben ser una imagen, no un video.',1);el.value='';return;}
+    if(!isLogo&&!/^(image|video)\\//i.test(f.type)){toast('Selecciona una imagen o un video compatible.',1);el.value='';return;}
+    try{
+      const path=`site_media/${row.section_key}-${Date.now()}-${safeUploadName(f.name)}`;
+      const url=await uploadMedia(f,path);
+      await saveSlot(id,{url,media_type:f.type.startsWith('video/')?'video':'image'});
+    }catch(error){console.error('Error al subir medio:',error);toast(error.message||'No se pudo subir el archivo.',1);}
+    finally{el.value='';}
+    return}
   const k=el.dataset.sk,v=el.type==='checkbox'?el.checked:el.value.trim();
   if(k==='url'&&/^logo/.test(rows.find(r=>r.id===id)?.section_key||'')&&isVideoUrl(v))return toast('Los logos deben ser una imagen (PNG o JPG), no un video.',1);
   saveSlot(id,k==='url'?{url:v,media_type:isVideoUrl(v)?'video':'image'}:{[k]:v});
