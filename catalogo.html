@@ -229,18 +229,57 @@ async function init(){
   renderBento(bn.data||[]);renderPills();renderCar();renderCart();
   (lg.data||[]).forEach(p=>{const b=el('button','neu',p.title);b.type='button';b.onclick=()=>{$('#lT').textContent=p.title;$('#lB').textContent=p.body;$('#dLegal').showModal()};$('#legalBtns').append(b)});
 }
+
+/* RUTAS DE LOS MÓDULOS ESPECIALES
+   Solo estas tres categorías abren páginas independientes.
+   Las demás mantienen el filtrado normal del catálogo. */
+const moduleRoutes={
+  'relojeria':'relojeria.html',
+  'dotaciones':'dotaciones.html',
+  'articulos-lifestyle':'articulos-lifestyle.html'
+};
+
+function openCategory(slug){
+  const route=moduleRoutes[slug];
+  if(route){
+    location.href=route;
+    return true;
+  }
+  return false;
+}
+
 function renderBento(cards){
   const b=$('#bento');b.replaceChildren();
   cards.forEach(c=>{const x=el('button','bc s-'+c.size);x.type='button';
     const bi=c.image_url||c.catalog_categories?.image_url;if(bi){const i=el('img');i.src=bi;i.alt='';i.loading='lazy';x.append(i)}
     const cap=el('div','cap');cap.append(el('h3',0,c.title));if(c.subtitle)cap.append(el('small',0,c.subtitle));x.append(cap);
-    x.onclick=()=>{filter=c.catalog_categories?.slug||'todos';renderPills();renderCar();$('#maniqui').scrollIntoView({behavior:reduce?'auto':'smooth'})};b.append(x)});
+    x.onclick=()=>{
+      const slug=c.catalog_categories?.slug||'todos';
+      if(openCategory(slug))return;
+      filter=slug;
+      renderPills();
+      renderCar();
+      $('#maniqui').scrollIntoView({behavior:reduce?'auto':'smooth'});
+    };
+    b.append(x)
+  });
 }
+
 function renderPills(){
   const p=$('#pills');p.replaceChildren();
-  [{slug:'todos',name:'Todo'},...cats].forEach(c=>{const b=el('button','pill'+(c.slug===filter?' on':''),c.name);b.type='button';
-    b.onclick=()=>{filter=c.slug;renderPills();renderCar()};p.append(b)});
+  [{slug:'todos',name:'Todo'},...cats].forEach(c=>{
+    const b=el('button','pill'+(c.slug===filter?' on':''),c.name);
+    b.type='button';
+    b.onclick=()=>{
+      if(openCategory(c.slug))return;
+      filter=c.slug;
+      renderPills();
+      renderCar();
+    };
+    p.append(b)
+  });
 }
+
 function renderCar(){
   const car=$('#car');car.replaceChildren();pos=0;car.scrollLeft=0;
   const cid=cats.find(c=>c.slug===filter)?.id;
