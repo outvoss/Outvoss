@@ -273,10 +273,18 @@
         .select('slug,name,group_key,description,image_url,sort_order')
         .eq('is_active', true)
         .order('sort_order');
-      if (error || !Array.isArray(data) || !data.length) return; // se conservan las tarjetas del HTML
+      if (error || !Array.isArray(data)) return; // se conservan las tarjetas del HTML
+
+      // La portada solo representa categorías de moda. Dotaciones tiene
+      // su propio catálogo y su propia tabla dotaciones_categories.
+      const fashionCategories = data.filter(cat => {
+        const slug = String(cat.slug || '').toLowerCase();
+        return cat.group_key !== 'dotaciones' && slug !== 'dotaciones' && !slug.startsWith('dotaciones-');
+      });
+      if (!fashionCategories.length) return;
 
       catalogGrid.replaceChildren();
-      data.forEach((cat, i) => {
+      fashionCategories.forEach((cat, i) => {
         const card = document.createElement('a');
         card.className = 'catalog-card';
         card.style.cssText = 'display:block;text-decoration:none;color:inherit';
@@ -305,7 +313,7 @@
       });
 
       const allPill = document.querySelector('#categoryPills .pill[data-cat="todos"]');
-      if (allPill) allPill.textContent = 'Todo (' + data.length + ')';
+      if (allPill) allPill.textContent = 'Todo (' + fashionCategories.length + ')';
       applyCatalogFilter();
     } catch (e) { /* se conservan las tarjetas del HTML */ }
   }
