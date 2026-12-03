@@ -182,6 +182,18 @@ const TABS={
   cols:[T('name','Nombre','text'),T('slug','Identificador / slug','text'),T('description','Descripción','text'),T('image_url','Imagen de portada','file',{accept:'image/*'}),T('video_url','Video de categoría','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  mediosdotaciones:{label:'Dotaciones: videos de secciones',custom:'slots',page:'dotaciones',
   hint:'Carga los videos de fondo de las cuatro unidades principales de Dotaciones. También puedes pegar enlaces HTTPS. Los archivos se guardan en el bucket outvoss-media.'},
+ lifestyle_productos:{label:'Lifestyle: productos',table:'lifestyle_items',order:'sort_order',
+  hint:'Productos exclusivos de Artículos & Lifestyle. Se administran aquí y se muestran únicamente en articulos-lifestyle.html. Precio mayor que cero para habilitar compra. El stock vacío significa existencias ilimitadas.',
+  defaults:{name:'Nuevo artículo Lifestyle',price:0,stock:null,is_active:true},
+  cols:[T('name','Artículo','text'),T('category_id','Categoría Lifestyle','fk',{f:'lifestyle_categories'}),T('price','Precio COP','money'),T('stock','Existencias (vacío = ilimitado)','stock'),T('description','Descripción','text'),T('colors','Colores','text'),T('sizes','Tallas / variantes','text'),T('badge','Etiqueta','text'),T('image_url','Imagen','file',{accept:'image/*'}),T('mannequin_video_url','Video (opcional)','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Disponible / visible','bool')]},
+ lifestyle_categorias:{label:'Lifestyle: categorías',table:'lifestyle_categories',order:'sort_order',defaults:{name:'Nueva categoría Lifestyle',slug:'lifestyle-',description:'',sort_order:0,is_active:true},slugFix:true,slugPrefix:'lifestyle-',
+  hint:'Categorías independientes para Hogar, Vehículos y Movilidad, Usos No Personales y Vida Cotidiana. No se mezclan con las categorías de prendas.',
+  cols:[T('name','Nombre','text'),T('slug','Identificador / slug','text'),T('description','Descripción','text'),T('image_url','Imagen de categoría','file',{accept:'image/*'}),T('video_url','Video de categoría','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
+ lifestyle_bento:{label:'Lifestyle: tarjetas Bento',table:'lifestyle_bento_cards',order:'slot',noAdd:true,noDel:true,
+  hint:'Administra las tarjetas visuales del mosaico de Artículos & Lifestyle. Las cinco posiciones iniciales ya están creadas. Puedes cambiar título, texto, tamaño, imagen, categoría y visibilidad.',
+  cols:[T('s','Posición','ro',{g:r=>'#'+r.slot}),T('title','Título','text'),T('subtitle','Texto corto','text'),T('size','Tamaño','sel',{o:['xl','lg','wide','tall','md','sm']}),T('image_url','Imagen','file',{accept:'image/*'}),T('category_id','Abre tema','fk',{f:'lifestyle_categories'}),T('is_active','Visible','bool')]},
+ lifestyle_medios:{label:'Lifestyle: imágenes y videos',custom:'slots',page:'articulos-lifestyle',
+  hint:'Carga y administra los recursos visuales de Artículos & Lifestyle. Cada casilla corresponde a una sección de la página. Puedes subir imágenes o videos de hasta 50 MB, o pegar enlaces HTTPS.'},
  productos:{label:'Productos e inventario',table:'store_products',order:'name',sell:true,
   defaults:{name:'Nuevo producto',stock:0,price:0},
   cols:[T('name','Producto','text'),T('sku','SKU','text'),T('price','Precio','money'),T('stock','Inventario','int'),T('low_stock_threshold','Alerta bajo','int'),T('is_active','Visible','bool')]},
@@ -193,9 +205,9 @@ const TABS={
  pedidos:{label:'Pedidos de la tienda',table:'store_orders',order:'created_at',asc:false,noAdd:true,noDel:true,confirm:true,proof:true,
   hint:'Pedidos que envían los clientes desde la tienda, ya con su comprobante de transferencia. Revisa el comprobante («Ver comprobante»), marca el pago como Verificado y entonces usa «Confirmar y descontar» para registrar la venta y descontar el inventario.',
   cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Productos','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name).join(', ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['confirmado','Confirmado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
- pedidosprendas:{label:'Pedidos de prendas',table:'catalog_orders',order:'created_at',asc:false,noAdd:true,noDel:true,proof:true,
-  hint:'Pedidos de prendas que envían los clientes desde el catálogo, con su comprobante de transferencia. Revisa el comprobante, marca el pago como Verificado y cambia el estado a medida que contactas y entregas.',
-  cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Prendas','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name+[i.color,i.size?'talla '+i.size:''].filter(Boolean).map((x,k,a)=>(k?', ':' (')+x+(k===a.length-1?')':'')).join('')).join('; ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['contactado','Contactado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
+ pedidosprendas:{label:'Pedidos de prendas y Lifestyle',table:'catalog_orders',order:'created_at',asc:false,noAdd:true,noDel:true,proof:true,
+  hint:'Pedidos de prendas y de Artículos & Lifestyle que envían los clientes desde sus módulos, con su comprobante de transferencia. Revisa el comprobante, marca el pago como Verificado y cambia el estado a medida que contactas y entregas.',
+  cols:[T('d','Fecha','ro',{g:r=>fmtDate(r.created_at)}),T('n','Cliente','ro',{g:r=>r.customer_name}),T('p','Teléfono','ro',{g:r=>r.customer_phone}),T('e','Correo','ro',{g:r=>r.customer_email}),T('i','Productos','ro',{g:r=>(r.items||[]).map(i=>i.quantity+'× '+i.name+[i.color,i.size?'talla '+i.size:''].filter(Boolean).map((x,k,a)=>(k?', ':' (')+x+(k===a.length-1?')':'')).join('')).join('; ')}),T('t','Total','ro',{g:r=>fmtMoney(r.total)}),T('sh','Domicilio','ro',{g:r=>Number(r.shipping)>0?fmtMoney(r.shipping):'—'}),T('pm','Método de pago','ro',{g:r=>r.payment_method?r.payment_method.toUpperCase():'—'}),T('payment_status','Pago','sel',{o:[['sin_pago','Sin pago'],['en_revision','En revisión'],['verificado','Verificado'],['rechazado','Rechazado']]}),T('o','Nota','ro',{g:r=>r.note||''}),T('status','Estado','sel',{o:[['nuevo','Nuevo'],['contactado','Contactado'],['entregado','Entregado'],['cancelado','Cancelado']]})]},
  inicio:{label:'Página principal (tienda)',custom:'slots',page:'inicio',
   hint:'Aquí cargas todo lo de la página principal: los 3 logos (entrada, esquina superior izquierda y pie de página; deben ser imagen PNG o JPG, no video), la portada, el video del maniquí y el fondo de cada sección. Pulsa «Subir imagen o video»; el sistema detecta solo si es imagen o video. Máximo 50 MB por archivo; si pesa más, pega un enlace (por ejemplo de Cloudinary).'},
  relojeria:{label:'Relojería (imágenes y videos)',custom:'slots',page:'relojeria',
@@ -218,7 +230,7 @@ const TABS={
   cols:[T('category','Subcategoría','sel',{o:[['corte','Estilos de corte'],['barba','Barba'],['premium','Estilismo Premium']]}),T('name','Nombre','text'),T('description','Descripción','text'),T('price','Precio (solo Premium)','money'),T('image_url','Foto','file',{accept:'image/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  medios:{label:'Peluquería y Catálogo (videos y fondos)',table:'site_media',order:'page',order2:'sort_order',neq:['page','inicio'],noAdd:true,noDel:true,
   hint:'Portadas y fondos de las páginas de Peluquería, Catálogo y Productos. Imágenes: JPG, PNG o WebP. Videos: MP4 de hasta 50 MB; si pesa más, pega un enlace (por ejemplo de Cloudinary). En "Tipo" elige si el archivo es video o imagen.',
-  cols:[T('p','Página','ro',{g:r=>({inicio:'Inicio',peluqueria:'Peluquería',catalogo:'Catálogo',productos:'Productos',relojeria:'Relojería'})[r.page]||r.page}),T('l','Dónde se muestra','ro',{g:r=>r.label||r.section_key}),T('media_type','Tipo','sel',{o:[['video','Video'],['image','Imagen']]}),T('url','Archivo o enlace','file',{accept:'video/*,image/*'}),T('eyebrow','Etiqueta','text'),T('title','Título','text'),T('body','Texto','text'),T('is_active','Visible','bool')]},
+  cols:[T('p','Página','ro',{g:r=>({inicio:'Inicio',peluqueria:'Peluquería',catalogo:'Catálogo',productos:'Productos',relojeria:'Relojería',dotaciones:'Dotaciones','articulos-lifestyle':'Artículos & Lifestyle'})[r.page]||r.page}),T('l','Dónde se muestra','ro',{g:r=>r.label||r.section_key}),T('media_type','Tipo','sel',{o:[['video','Video'],['image','Imagen']]}),T('url','Archivo o enlace','file',{accept:'video/*,image/*'}),T('eyebrow','Etiqueta','text'),T('title','Título','text'),T('body','Texto','text'),T('is_active','Visible','bool')]},
  modelos3d:{label:'Modelos 3D de calzado',table:'outvoss_3d_zapatillas',order:'sort_order',defaults:{title:'Nuevo modelo'},
   hint:'Pantalla 3D de la página principal. Pega el enlace del visor 3D (por ejemplo Sketchfab) o sube una imagen/video si no tienes visor.',
   cols:[T('title','Nombre','text'),T('category','Etiqueta','text'),T('embed_url','Enlace del visor 3D','text'),T('media_url','Imagen o video alterno','file',{accept:'image/*,video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
@@ -232,7 +244,7 @@ const TABS={
  ajustes:{label:'Ajustes y admins',custom:true}
 };
 
-async function loadLists(){const[a,b,c]=await Promise.all([sb.from('catalog_categories').select('id,name,slug,group_key').order('sort_order'),sb.from('store_categories').select('id,name').order('sort_order'),sb.from('dotaciones_categories').select('id,name').order('sort_order')]);lists.catalog_categories=(a.data||[]).filter(x=>x.group_key!=='dotaciones'&&!String(x.slug||'').startsWith('dotaciones-'));lists.store_categories=b.data||[];lists.dotaciones_categories=c.data||[]}
+async function loadLists(){const[a,b,c,d]=await Promise.all([sb.from('catalog_categories').select('id,name,slug,group_key').order('sort_order'),sb.from('store_categories').select('id,name').order('sort_order'),sb.from('dotaciones_categories').select('id,name').order('sort_order'),sb.from('lifestyle_categories').select('id,name,slug').order('sort_order')]);lists.catalog_categories=(a.data||[]).filter(x=>x.group_key!=='dotaciones'&&!String(x.slug||'').startsWith('dotaciones-'));lists.store_categories=b.data||[];lists.dotaciones_categories=c.data||[];lists.lifestyle_categories=d.data||[]}
 let payOk=true;
 async function loadPayCfg(){const{data}=await sb.from('site_settings').select('value').eq('key','payments').maybeSingle();
   const ms=(data&&data.value&&data.value.methods)||{};payOk=Object.values(ms).some(m=>m&&m.enabled&&String(m.account||'').trim())}
@@ -261,6 +273,7 @@ function cell(c,r){
   switch(c.t){
    case 'text':return `<input ${a} data-t="text" value="${esc(v)}">`;
    case 'int':return `<input ${a} data-t="int" type="number" min="0" step="1" value="${v??0}">`;
+   case 'stock':return `<input ${a} data-t="stock" type="number" min="0" step="1" value="${v??''}" placeholder="Ilimitado">`;
    case 'money':return `<input ${a} data-t="money" type="number" min="0" step="${disp==='USD'?'0.01':'1000'}" value="${disp==='USD'?(v/cfg.usd_rate).toFixed(2):v}">`;
    case 'bool':return `<input ${a} data-t="bool" type="checkbox" aria-label="${c.l}" ${v?'checked':''}>`;
    case 'sel':return `<select ${a} data-t="text">${c.o.map(o=>{const[x,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(x)}" ${x==v?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
@@ -324,6 +337,20 @@ async function slots(){
     if(seeded.error)return $('#main').innerHTML=`<p class="empty">No se pudieron crear las casillas de Dotaciones: ${esc(seeded.error.message)}</p>`;
     const reload=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
     if(reload.error)return $('#main').innerHTML=`<p class="empty">${esc(reload.error.message)}</p>`;rows=reload.data||[];
+  }
+  if(cur.page==='articulos-lifestyle'&&!rows.length){
+    const defaults=[
+      ['portada_100','Portada principal · 100%','image',1],
+      ['columna_video_30','Cápsula vertical · 30%','video',2],
+      ['dual_izquierda','Bloque doble · Hogar','image',3],
+      ['dual_derecha','Bloque doble · Vehículos y movilidad','image',4],
+      ['pantalla_80_extra','Pantalla extra · Usos no personales','video',5]
+    ].map(([section_key,label,media_type,sort_order])=>({page:'articulos-lifestyle',section_key,label,media_type,url:'',sort_order,is_active:true}));
+    const seeded=await sb.from('site_media').insert(defaults);
+    if(seeded.error)return $('#main').innerHTML=`<p class="empty">No se pudieron crear las casillas de Lifestyle: ${esc(seeded.error.message)}</p>`;
+    const reload=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
+    if(reload.error)return $('#main').innerHTML=`<p class="empty">${esc(reload.error.message)}</p>`;
+    rows=reload.data||[];
   }
   if(cur.page==='relojeria'&&!rows.length){
     const defaults=[
