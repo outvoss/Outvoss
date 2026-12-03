@@ -648,6 +648,8 @@ const BENTO_CARDS = [
   { cls: '', topic: 'ecosistema-masculino', tag: 'LÍNEA MOVILIDAD', title: 'MOVILIDAD URBANA', sub: 'Transporte ágil y organizadores de ruta.', url: '' }
 ];
 
+let activeBentoCards = [...BENTO_CARDS];
+
 /* --- UTILIDADES --- */
 const money = n => {
   const num = Number(n) || 0;
@@ -808,8 +810,13 @@ function renderProductZones() {
   const z1 = moduleProducts.filter(p => p.group_key === 'hogar' || p.group_key === 'cotidiano');
   const z2 = moduleProducts.filter(p => p.group_key === 'vehiculos' || p.group_key === 'no-personales');
 
-  (z1.length ? z1 : FALLBACK_PRODUCTS_1).forEach(p => g1.append(createProductCard(p)));
-  (z2.length ? z2 : FALLBACK_PRODUCTS_2).forEach(p => g2.append(createProductCard(p)));
+  if (!moduleProducts.length) {
+    g1.append(el('p', 'p-desc', 'Estamos preparando la selección de artículos para esta línea.'));
+    g2.append(el('p', 'p-desc', 'Próximamente encontrarás aquí nuevos artículos seleccionados.'));
+    return;
+  }
+  z1.forEach(p => g1.append(createProductCard(p)));
+  z2.forEach(p => g2.append(createProductCard(p)));
 }
 
 /* --- CARRUSEL VERTICAL (~80VH) DESLIZABLE LATERALMENTE --- */
@@ -843,7 +850,7 @@ function renderVerticalCarousel() {
 function renderModuleBento() {
   const grid = $('#moduleBentoGrid');
   grid.replaceChildren();
-  BENTO_CARDS.forEach(b => {
+  activeBentoCards.forEach(b => {
     const card = el('button', 'mb-card ' + (b.cls || ''));
     card.type = 'button';
     const m = el('div', 'mb-media');
@@ -928,12 +935,15 @@ async function initModule() {
   buildMarquee(FALLBACK_MARQUEE);
 
   try {
-    const [st, catsRes, itemsRes, mediaRes, legRes] = await Promise.all([
+    const [st, catsRes, itemsRes, bentoRes, mediaRes, legRes, catalogItemsRes, dotacionesRes] = await Promise.all([
       sb.from('site_settings').select('value').eq('key', 'general').maybeSingle(),
-      sb.from('catalog_categories').select('*').order('sort_order'),
+      sb.from('lifestyle_categories').select('*').order('sort_order'),
+      sb.from('lifestyle_items').select('*').order('sort_order'),
+      sb.from('lifestyle_bento_cards').select('*, lifestyle_categories(slug,name)').eq('is_active', true).order('slot'),
+      sb.from('site_media').select('*').eq('page', 'articulos-lifestyle').eq('is_active', true),
+      sb.from('legal_pages').select('slug,title,body').order('sort_order'),
       sb.from('catalog_items').select('*').order('sort_order'),
-      sb.from('site_media').select('*').eq('page', 'articulos-lifestyle'),
-      sb.from('legal_pages').select('slug,title,body').order('sort_order')
+      sb.from('dotaciones_items').select('*').order('sort_order')
     ]);
 
     if (st.data?.value) cfg = { ...cfg, ...st.data.value };
@@ -941,32 +951,43 @@ async function initModule() {
     if (cfg.contact_email) $('#fMail').textContent = cfg.contact_email;
     if (cfg.whatsapp) $('#fWa').textContent = 'WhatsApp ' + cfg.whatsapp;
 
-    /* Aislar categorías exclusivas de este módulo */
-    const modCats = (catsRes.data || []).filter(c =>
-      c.group_key === 'articulos-lifestyle' ||
-      String(c.slug || '').startsWith('lifestyle-') ||
-      String(c.slug || '').startsWith('articulos-')
-    );
-    const modCatIds = new Set(modCats.map(c => c.id));
-
+    /* Este módulo utiliza sus propias tablas: no lee ni modifica el catálogo de prendas. */
+    const modCats = catsRes.data || [];
+    const groupForCategory = cat => {
+      const slug = String(cat?.slug || '').toLowerCase();
+      if (slug.includes('vehic') || slug.includes('movil')) return 'vehiculos';
+      if (slug.includes('no-personal') || slug.includes('operat') || slug.includes('soporte')) return 'no-personales';
+      if (slug.includes('cotid')) return 'cotidiano';
+      return 'hogar';
+    };
     const dbModItems = (itemsRes.data || [])
-      .filter(i => modCatIds.has(i.category_id))
+      .filter(i => i.is_active && modCats.some(c => c.id === i.category_id && c.is_active))
       .map(i => {
         const cat = modCats.find(c => c.id === i.category_id);
-        const slug = String(cat?.slug || '').toLowerCase();
-        const group_key = slug.includes('vehic') || slug.includes('movil') ? 'vehiculos'
-          : slug.includes('no-personal') || slug.includes('operat') ? 'no-personales'
-          : slug.includes('cotid') ? 'cotidiano'
-          : 'hogar';
-        return {
-          ...i,
-          source: 'catalog',
-          group_key,
-          category_label: cat?.name || 'Artículos & Lifestyle'
-        };
+        return { ...i, source: 'lifestyle', group_key: groupForCategory(cat), category_label: cat?.name || 'Artículos & Lifestyle' };
       });
+    /* No convertir productos de ejemplo en productos comprables. */
+    moduleProducts = dbModItems;
 
-    moduleProducts = dbModItems.length ? dbModItems : [...FALLBACK_PRODUCTS_1, ...FALLBACK_PRODUCTS_2];
+    const topicForCategory = slug => {
+      slug = String(slug || '').toLowerCase();
+      if (slug.includes('vehic') || slug.includes('movil')) return 'movilidad-vehiculos';
+      if (slug.includes('no-personal') || slug.includes('operat') || slug.includes('soporte')) return 'usos-no-personales';
+      if (slug.includes('cotid')) return 'vida-cotidiana';
+      return 'hogar-masculino';
+    };
+    const sizeClass = { xl: 'mb-xl', lg: 'mb-lg', tall: 'mb-tall', wide: 'mb-lg', md: '', sm: '' };
+    const liveBento = (bentoRes.data || []).map(b => ({
+      cls: sizeClass[b.size] || '',
+      topic: topicForCategory(b.lifestyle_categories?.slug),
+      tag: b.lifestyle_categories?.name ? String(b.lifestyle_categories.name).toUpperCase() : 'LIFESTYLE OUTVOSS',
+      title: b.title,
+      sub: b.subtitle || '',
+      url: b.image_url || '',
+      media_type: 'image'
+    }));
+    if (liveBento.length) activeBentoCards = liveBento;
+    renderModuleBento();
 
     /* Cargar multimedia por slot desde site_media (page = 'articulos-lifestyle') */
     const mediaRows = mediaRes.data || [];
@@ -1005,7 +1026,8 @@ async function initModule() {
 
     cartItemsCatalog = [
       ...moduleProducts,
-      ...(itemsRes.data || []).filter(i => !modCatIds.has(i.category_id)).map(i => ({ ...i, source: 'catalog' }))
+      ...(catalogItemsRes.data || []).map(i => ({ ...i, source: 'catalog' })),
+      ...(dotacionesRes.data || []).map(i => ({ ...i, source: 'dotaciones' }))
     ];
 
     (legRes.data || []).forEach(p => {
@@ -1025,7 +1047,8 @@ async function initModule() {
       openTopicDetail(vParam, { title: params.get('item') || undefined });
     }
   } catch (err) {
-    cartItemsCatalog = [...FALLBACK_PRODUCTS_1, ...FALLBACK_PRODUCTS_2];
+    moduleProducts = [];
+    cartItemsCatalog = [];
   }
 
   renderProductZones();
