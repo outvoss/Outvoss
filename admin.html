@@ -181,7 +181,7 @@ const TABS={
   hint:'Administra las categorías y subcategorías que abre dotaciones-catalogo.html. El slug define la dirección; video e imagen se muestran en la ficha dinámica. Mantén el módulo como DOTACIONES.',
   cols:[T('name','Nombre','text'),T('slug','Identificador / slug','text'),T('description','Descripción','text'),T('image_url','Imagen de portada','file',{accept:'image/*'}),T('video_url','Video de categoría','file',{accept:'video/*'}),T('sort_order','Orden','int'),T('is_active','Visible','bool')]},
  mediosdotaciones:{label:'Dotaciones: videos de secciones',custom:'slots',page:'dotaciones',
-  hint:'Carga los videos de fondo de las cuatro unidades principales de Dotaciones. También puedes pegar enlaces HTTPS. Los archivos se guardan en el bucket outvoss-media.'},
+  hint:'Administra el video de la portada principal de Dotaciones y los fondos de sus cuatro unidades: Uniformes corporativos, Ropa operativa, EPP y Kits. Sube videos de hasta 50 MB o pega enlaces HTTPS. Los archivos se guardan en el bucket outvoss-media.'},
  lifestyle_productos:{label:'Lifestyle: productos',table:'lifestyle_items',order:'sort_order',
   hint:'Productos exclusivos de Artículos & Lifestyle. Se administran aquí y se muestran únicamente en articulos-lifestyle.html. Precio mayor que cero para habilitar compra. El stock vacío significa existencias ilimitadas.',
   defaults:{name:'Nuevo artículo Lifestyle',price:0,stock:null,is_active:true},
@@ -331,12 +331,27 @@ async function slots(){
   let{data,error}=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
   if(error)return $('#main').innerHTML=`<p class="empty">${esc(error.message)}</p>`;
   rows=data||[];
-  if(cur.page==='dotaciones'&&!rows.length){
-    const defaults=[['corporativos','Fondo · Uniformes corporativos','video',1],['operativa','Fondo · Ropa operativa','video',2],['epp','Fondo · Protección personal EPP','video',3],['kits','Fondo · Kits y dotaciones','video',4]].map(([section_key,label,media_type,sort_order])=>({page:'dotaciones',section_key,label,media_type,url:'',sort_order,is_active:true}));
-    const seeded=await sb.from('site_media').insert(defaults);
-    if(seeded.error)return $('#main').innerHTML=`<p class="empty">No se pudieron crear las casillas de Dotaciones: ${esc(seeded.error.message)}</p>`;
-    const reload=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
-    if(reload.error)return $('#main').innerHTML=`<p class="empty">${esc(reload.error.message)}</p>`;rows=reload.data||[];
+  if(cur.page==='dotaciones'){
+    const defaults=[
+      ['portada','Portada principal · Video de fondo','video',0],
+      ['corporativos','Fondo · Uniformes corporativos','video',1],
+      ['operativa','Fondo · Ropa operativa','video',2],
+      ['epp','Fondo · Protección personal EPP','video',3],
+      ['kits','Fondo · Kits y dotaciones','video',4]
+    ];
+    const existing=new Set(rows.map(r=>r.section_key));
+    const missing=defaults
+      .filter(([section_key])=>!existing.has(section_key))
+      .map(([section_key,label,media_type,sort_order])=>({
+        page:'dotaciones',section_key,label,media_type,url:'',sort_order,is_active:true
+      }));
+    if(missing.length){
+      const seeded=await sb.from('site_media').insert(missing);
+      if(seeded.error)return $('#main').innerHTML=`<p class="empty">No se pudieron crear las casillas de Dotaciones: ${esc(seeded.error.message)}</p>`;
+      const reload=await sb.from('site_media').select('*').eq('page',cur.page).order('sort_order');
+      if(reload.error)return $('#main').innerHTML=`<p class="empty">${esc(reload.error.message)}</p>`;
+      rows=reload.data||[];
+    }
   }
   if(cur.page==='articulos-lifestyle'&&!rows.length){
     const defaults=[
