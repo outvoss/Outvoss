@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OUTVOSS · Artículos &amp; Lifestyle Masculino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="pago.js"></script>
+<style>
+:root{
+  --bg:#09090b;--surface:#111115;--ch:#d6c29f;--chl:#ece0c8;--chd:#94805d;
+  --tx:#f5f3ef;--mut:#a5a096;--glass:rgba(20,20,25,.68);--line:rgba(214,194,159,.25);
+  --neu:#16161b;--accent-warm:#b9965b
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{color:var(--tx);font:15px/1.65 'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:hidden;background:var(--bg)}
+h1,h2,h3,h4{font-family:'Cinzel',serif;line-height:1.12;letter-spacing:.03em}
+a{color:inherit}
+button,input,select{font:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--chl);outline-offset:2px
+}
+
+/* HEADER */
+.hd{position:fixed;inset:0 0 auto;height:72px;padding:0 clamp(16px,4vw,48px);display:flex;align-items:center;gap:18px;z-index:50;transition:background .3s,border-color .3s}
+.hd.sc{background:rgba(9,9,11,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.2em;text-decoration:none;margin-right:auto;display:inline-flex;align-items:center;white-space:nowrap}
+.hd nav{display:flex;gap:22px}
+.hd nav a{text-decoration:none;color:var(--mut);font-size:13px;font-weight:500;white-space:nowrap}
+.hd nav a:hover,.hd nav a.active{color:var(--chl)}
+.cur{height:34px;border-radius:6px;border:1px solid var(--line);background:rgba(15,15,19,.6);color:var(--chl);padding:0 8px;font-size:12px}
+.cur option{background:#111}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:6px;background:linear-gradient(135deg,var(--chl),var(--ch) 55%,var(--chd));color:#14110b;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none;transition:filter .2s,transform .2s}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:rgba(9,9,11,.45);border:1px solid rgba(255,255,255,.28);color:var(--tx)}
+.btn.ghost:hover{border-color:var(--ch);color:var(--chl)}
+.btn.sm{height:36px;padding:0 14px;font-size:12.5px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ch);margin-bottom:10px}
+.wrap{max-width:1280px;margin:0 auto;width:100%}
+
+/* MEDIA STAGE HELPER (VIDEO + IMAGEN) */
+.media-layer{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 70% 40%,#1d1d24,#09090b)}
+.media-layer video,.media-layer img{width:100%;height:100%;object-fit:cover;display:block}
+.media-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,9,11,.45),rgba(9,9,11,.78));pointer-events:none}
+
+/* 1. PANTALLA DE PORTADA 100VH + BOMBILLO DE ESTUDIO SUPERIOR */
+.hero-100{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:96px clamp(18px,5vw,64px) clamp(44px,7vh,76px);overflow:hidden}
+.hero-100 .media-scrim{background:linear-gradient(90deg,rgba(9,9,11,.9) 0%,rgba(9,9,11,.68) 48%,rgba(9,9,11,.28) 100%),linear-gradient(180deg,rgba(9,9,11,.45),transparent 30%,transparent 65%,#09090b)}
+
+.studio-lamp{position:absolute;top:72px;left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.studio-cord{width:2px;height:44px;background:linear-gradient(180deg,rgba(214,194,159,.18),var(--chd))}
+.studio-socket{width:16px;height:14px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#2c2a26,#171614);border:1px solid var(--chd)}
+.studio-bulb{position:relative;width:28px;height:36px;margin-top:-1px;border-radius:42% 42% 50% 50% / 36% 36% 64% 64%;background:radial-gradient(circle at 50% 42%,#fffdf7 0%,#f5e3be 48%,rgba(214,194,159,.65) 100%);box-shadow:0 0 22px rgba(245,227,190,.9),0 0 60px rgba(214,194,159,.55),0 18px 110px rgba(214,194,159,.35)}
+.studio-bulb::after{content:"";position:absolute;inset:8px 9px 11px;border-radius:50%;border:1px solid rgba(148,128,93,.55)}
+.studio-beam{position:absolute;top:72px;left:50%;transform:translateX(-50%);width:min(760px,92vw);height:62vh;background:radial-gradient(ellipse at 50% 0%,rgba(236,224,200,.16) 0%,rgba(214,194,159,.06) 38%,transparent 72%);pointer-events:none;z-index:1}
+
+.hero-content{position:relative;z-index:2;max-width:680px}
+.hero-content h1{font-size:clamp(36px,6.2vw,74px);margin-bottom:14px}
+.hero-content p{color:#d7d2c8;font-size:clamp(15px,1.5vw,18px);max-width:54ch;margin-bottom:0}
+
+/* 2. SECCIÓN 100VH DIVIDIDA 30% VIDEO LIMPIO / 70% CARRUSEL INFINITO */
+.split-30-70{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:30fr 70fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg)}
+.col-video-30{position:relative;min-height:420px;border-right:1px solid var(--line);overflow:hidden;background:#0b0b0e}
+.col-video-30 .media-scrim{background:linear-gradient(180deg,rgba(9,9,11,.15),rgba(9,9,11,.25))}
+
+.col-marquee-70{display:flex;flex-direction:column;justify-content:center;padding:36px 0;overflow:hidden;background:linear-gradient(180deg,#0c0c0f,#09090b)}
+.marquee-top{padding:0 clamp(18px,3vw,36px) 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.marquee-top h2{font-size:clamp(22px,2.8vw,34px)}
+.marquee-status{font-size:12px;color:var(--chl);border:1px solid var(--line);background:var(--glass);padding:6px 12px;border-radius:999px}
+.marquee-viewport{position:relative;width:100%;overflow:hidden;padding:10px 0}
+.marquee-track{display:flex;gap:18px;width:max-content;will-change:transform}
+.m-card{flex:0 0 270px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .25s,transform .25s,box-shadow .25s}
+.m-card:hover,.m-card.selected{border-color:var(--ch);transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.m-card .thumb{position:relative;height:210px;background:#16161c;overflow:hidden}
+.m-card .thumb img,.m-card .thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.m-card .body{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.m-card .tag{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ch);font-weight:700}
+.m-card h3{font-size:16px}
+.m-card p{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m-card .foot{margin-top:4px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--chl);font-weight:600}
+
+/* 3. PANTALLA 80VH DIVIDIDA VERTICALMENTE EN DOS (IZQUIERDA A LA IZQUIERDA / DERECHA A LA DERECHA) */
+.dual-80{min-height:80vh;min-height:80svh;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.dual-pane{position:relative;min-height:62vh;display:flex;align-items:center;padding:clamp(28px,4vw,56px);overflow:hidden}
+.dual-pane:first-child{border-right:1px solid var(--line);justify-content:flex-start;text-align:left}
+.dual-pane:last-child{justify-content:flex-end;text-align:right}
+.dual-pane .pane-content{position:relative;z-index:2;max-width:470px;background:rgba(9,9,11,.56);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:28px}
+.dual-pane h2{font-size:clamp(26px,3.6vw,46px);margin-bottom:12px}
+.dual-pane p{color:#ded9cf;font-size:14.5px;margin-bottom:20px}
+.dual-pane:last-child .row{justify-content:flex-end}
+
+/* ZONAS DE PRODUCTOS */
+.products-sec{padding:76px clamp(16px,5vw,64px);border-bottom:1px solid var(--line)}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.sec-head h2{font-size:clamp(26px,3.6vw,42px)}
+.sec-head p{color:var(--mut);max-width:48ch}
+.prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.p-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .25s,transform .25s}
+.p-card:hover{border-color:var(--ch);transform:translateY(-3px)}
+.p-card .p-img{position:relative;aspect-ratio:4/3;background:#16161c;overflow:hidden}
+.p-card .p-img img,.p-card .p-img video{width:100%;height:100%;object-fit:cover;display:block}
+.p-card .p-body{padding:16px;display:flex;flex-direction:column;flex:1;gap:8px}
+.p-card .p-cat{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ch);font-weight:700}
+.p-card h3{font-size:17px}
+.p-card .p-price{font-size:17px;font-weight:700;color:var(--chl)}
+.p-card .p-desc{font-size:13.5px;color:var(--mut);flex:1}
+.p-card .p-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* 5. MANIFIESTO CENTRADO (~70% ANCHO) */
+.manifesto-sec{padding:92px clamp(18px,5vw,64px);border-bottom:1px solid var(--line);background:radial-gradient(circle at 50% 25%,rgba(214,194,159,.09),transparent 62%)}
+.manifesto-box{width:min(70vw,960px);margin:0 auto;text-align:center}
+.manifesto-main{font-size:clamp(28px,4.5vw,56px);font-weight:700;margin-bottom:16px;color:var(--tx)}
+.manifesto-sub{font-family:'Cinzel',serif;font-size:clamp(18px,2.3vw,28px);color:var(--ch);margin-bottom:18px}
+.manifesto-copy{color:var(--mut);font-size:clamp(14.5px,1.35vw,17px);max-width:66ch;margin:0 auto}
+
+/* 6. PANTALLA 100VH CON CARRUSEL VERTICAL (~80% ALTURA) DESLIZABLE LATERALMENTE */
+.vcar-100{min-height:100vh;min-height:100svh;padding:56px 0;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--line);background:#0b0b0e}
+.vcar-header{padding:0 clamp(16px,5vw,64px) 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.vcar-header h2{font-size:clamp(26px,3.6vw,42px)}
+.vcar-header p{color:var(--mut);max-width:46ch}
+.vcar-track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px clamp(16px,5vw,64px) 18px;scrollbar-width:thin;scrollbar-color:var(--chd) transparent}
+.v-slide{flex:0 0 min(420px,82vw);height:min(80vh,720px);scroll-snap-align:center;position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#14141a;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;transition:border-color .25s}
+.v-slide:hover{border-color:var(--ch)}
+.v-slide .v-overlay{position:relative;z-index:2;padding:24px;background:linear-gradient(180deg,transparent 0%,rgba(9,9,11,.88) 45%,rgba(9,9,11,.96) 100%)}
+.v-slide h3{font-size:21px;margin-bottom:6px}
+.v-slide p{font-size:13.5px;color:#d6d1c7;margin-bottom:14px}
+
+/* 7. PANTALLA 80VH ADICIONAL */
+.banner-80{position:relative;min-height:80vh;min-height:80svh;display:flex;align-items:center;padding:56px clamp(18px,5vw,64px);border-bottom:1px solid var(--line);overflow:hidden}
+.banner-80 .media-scrim{background:linear-gradient(90deg,rgba(9,9,11,.88) 0%,rgba(9,9,11,.62) 55%,rgba(9,9,11,.35) 100%)}
+.banner-80 .b-in{position:relative;z-index:2;max-width:620px}
+.banner-80 h2{font-size:clamp(28px,4vw,48px);margin-bottom:14px}
+.banner-80 p{color:#ded9cf;font-size:15px;margin-bottom:22px}
+
+/* 8. BENTO GRID PROPIO DEL MÓDULO */
+.mod-bento-sec{padding:84px clamp(16px,5vw,64px);border-bottom:1px solid var(--line)}
+.mod-bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:190px;grid-auto-flow:dense;gap:16px;margin-top:26px}
+.mb-card{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(155deg,#1b1b22,#0f0f13);cursor:pointer;padding:0;text-align:left;color:var(--tx);transition:border-color .25s,transform .25s}
+.mb-card:hover{border-color:var(--ch);transform:translateY(-3px)}
+.mb-card .mb-media{position:absolute;inset:0}
+.mb-card .mb-media img,.mb-card .mb-media video{width:100%;height:100%;object-fit:cover;display:block}
+.mb-card .mb-cap{position:relative;z-index:2;height:100%;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,rgba(9,9,11,.1) 0%,rgba(9,9,11,.86) 100%)}
+.mb-card .mb-tag{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--ch);font-weight:700;margin-bottom:4px}
+.mb-card h3{font-size:18px;margin-bottom:4px}
+.mb-card small{color:#cfc9be;font-size:12.5px;line-height:1.35}
+.mb-xl{grid-column:span 2;grid-row:span 2}
+.mb-lg{grid-column:span 2}
+.mb-tall{grid-row:span 2}
+
+/* PANTALLA DE AMPLIACIÓN TEMÁTICA (MODAL / VISTA DETALLADA) */
+.detail-back{position:fixed;inset:0;z-index:110;background:rgba(5,5,7,.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.detail-back[hidden]{display:none}
+.detail-panel{width:min(1040px,96vw);max-height:92vh;overflow-y:auto;background:#121217;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.75)}
+.detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.detail-top h2{font-size:clamp(24px,3.2vw,36px)}
+.detail-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+.detail-stage{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#09090b}
+.detail-stage img,.detail-stage video{width:100%;height:100%;object-fit:cover;display:block}
+.detail-copy p{color:#d5d0c6;margin-bottom:14px}
+.detail-bullets{list-style:none;display:grid;gap:8px;margin-bottom:20px}
+.detail-bullets li{font-size:13.5px;color:var(--mut);padding-left:16px;position:relative}
+.detail-bullets li::before{content:"◆";position:absolute;left:0;color:var(--ch);font-size:10px;top:3px}
+.detail-items{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.detail-items h3{font-size:20px;margin-bottom:14px}
+.detail-items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.d-prod{background:#181820;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.d-prod img{width:100%;height:130px;object-fit:cover;border-radius:8px}
+.d-prod h4{font-size:14.5px}
+.d-prod b{color:var(--chl);font-size:14px}
+
+/* FOOTER + CARRITO + DIALOGS */
+footer{background:#070709;border-top:1px solid var(--line);padding:44px clamp(16px,5vw,64px) 28px}
+.fg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px;max-width:1280px;margin:0 auto}
+footer h4{font-size:12px;letter-spacing:.16em;color:var(--ch);margin-bottom:12px}
+footer p,footer li{color:var(--mut);font-size:13.5px}
+footer ul{list-style:none;display:grid;gap:8px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--chl)}
+.legal{max-width:1280px;margin:32px auto 0;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.legal .cp{color:var(--mut);font-size:12.5px;margin-right:auto}
+.neu{display:inline-block;text-decoration:none;border:0;border-radius:12px;background:var(--neu);color:var(--chl);padding:10px 16px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:6px 6px 12px #040405,-5px -5px 11px #25252c}
+.neu:hover{color:#fff}
+
+.cbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:999px;background:#14110b;color:var(--chl);font-size:11.5px}
+.bump{animation:bump .45s ease}@keyframes bump{40%{transform:scale(1.18)}}
+.cartback{position:fixed;inset:0;z-index:130;background:rgba(5,5,7,.72);backdrop-filter:blur(5px);display:flex;justify-content:flex-end}
+.cartback[hidden]{display:none}
+.drawer{width:min(100%,410px);height:100%;background:#141418;border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column}
+.chead{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.chead h2{font-size:20px}
+.ib{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer;font-size:16px;display:grid;place-items:center}
+.clist{flex:1;min-height:110px;overflow-y:auto;padding:14px 0;display:flex;flex-direction:column;gap:10px}
+.ci{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.ci img,.ci .ph{width:54px;height:54px;border-radius:10px;object-fit:cover;background:#1b1b20;flex:none;display:grid;place-items:center;color:var(--chd);font-family:'Cinzel',serif}
+.cin{flex:1;min-width:0}.cin h4{font-size:14px;line-height:1.3}.cin p{font-size:12.5px;color:var(--mut)}
+.cq{display:flex;align-items:center;gap:8px;margin-top:6px}.cq button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer}
+.crm{background:none;border:0;color:#e07a6b;cursor:pointer;font-size:16px}
+.cfoot{flex:none;max-height:58%;overflow-y:auto;border-top:1px solid var(--line);padding-top:14px}
+.ctotal{display:flex;justify-content:space-between;font-size:17px;margin-bottom:12px}.ctotal strong{color:var(--chl)}
+.cfoot label{display:block;font-size:12px;color:var(--mut);margin-bottom:10px}
+.cfoot input{width:100%;height:40px;margin-top:4px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:#09090b;color:#fff}
+.cempty{text-align:center;color:var(--mut);margin-top:30px}
+
+dialog{margin:auto;width:min(94vw,440px);max-height:90vh;overflow:auto;background:#141418;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:26px}
+dialog::backdrop{background:rgba(5,5,7,.8);backdrop-filter:blur(6px)}
+dialog h3{font-size:22px;margin-bottom:16px}
+dialog label{display:block;font-size:12px;color:var(--mut);margin-bottom:12px}
+dialog input{width:100%;height:42px;margin-top:5px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:#09090b;color:#fff}
+.legalbody{white-space:pre-line;color:var(--mut);font-size:14px;margin-bottom:18px}
+.msg{margin-top:10px;font-size:13px}.msg.err{color:#e07a6b}.msg.ok{color:#9fd6a8}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#141418;border:1px solid var(--ch);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:150;font-size:13px}
+#toast.on{opacity:1}
+
+@media(max-width:1080px){.prod-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+  .hd nav{display:none}
+  .split-30-70{grid-template-columns:1fr}
+  .col-video-30{border-right:0;border-bottom:1px solid var(--line);min-height:360px}
+  .dual-80{grid-template-columns:1fr}
+  .dual-pane:first-child{border-right:0;border-bottom:1px solid var(--line);justify-content:flex-start;text-align:left}
+  .dual-pane:last-child{justify-content:flex-start;text-align:left}
+  .dual-pane:last-child .row{justify-content:flex-start}
+  .manifesto-box{width:100%;text-align:left}
+  .mod-bento{grid-template-columns:repeat(2,1fr);grid-auto-rows:170px}
+  .mb-xl{grid-column:span 2}
+  .detail-grid{grid-template-columns:1fr}
+  .fg{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+  .prod-grid{grid-template-columns:1fr}
+  .mod-bento{grid-template-columns:1fr;grid-auto-rows:180px}
+  .mb-xl,.mb-lg,.mb-tall{grid-column:span 1;grid-row:span 1}
+  .fg{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="hd" id="hd">
+  <a class="logo" href="index.html">OUTVOSS</a>
+  <nav>
+    <a href="index.html">Inicio</a>
+    <a href="catalogo.html">Catálogo</a>
+    <a class="active" href="articulos-lifestyle.html">Artículos &amp; Lifestyle</a>
+    <a href="productos.html">Productos</a>
+    <a href="peluqueria.html">Peluquería</a>
+    <a href="./dotaciones.html">Dotaciones</a>
+  </nav>
+  <select class="cur" id="cur" aria-label="Moneda">
+    <option>COP</option>
+    <option>USD</option>
+  </select>
+  <button class="btn sm" id="cartBtn" type="button" aria-label="Abrir carrito">
+    🛒<span class="cbadge" id="cbadge">0</span>
+  </button>
+  <button class="btn sm" data-ask type="button">Asesoría</button>
+</header>
+
+<main>
+  <!-- 1. PORTADA AL 100VH CON BOMBILLO SUPERIOR TIPO ESTUDIO -->
+  <section class="hero-100" id="portada100" data-slot="portada_100">
+    <div class="media-layer" id="mediaPortada100"></div>
+    <div class="media-scrim"></div>
+    <div class="studio-beam" aria-hidden="true"></div>
+    <div class="studio-lamp" aria-hidden="true">
+      <div class="studio-cord"></div>
+      <div class="studio-socket"></div>
+      <div class="studio-bulb"></div>
+    </div>
+    <div class="hero-content">
+      <h1>ARTÍCULOS &amp; LIFESTYLE PARA HOMBRE</h1>
+      <p>Objetos seleccionados para el hogar, movilidad urbana, accesorios de uso diario y equipamiento funcional para distintos entornos no personales.</p>
+    </div>
+  </section>
+
+  <!-- 2. PANTALLA 100VH: 30% REPRODUCTOR LIMPIO / 70% CARRUSEL INFINITO -->
+  <section class="split-30-70" id="escaparate3070">
+    <div class="col-video-30" id="colVideo30" data-slot="columna_video_30">
+      <div class="media-layer" id="mediaCol30"></div>
+      <div class="media-scrim"></div>
+    </div>
+
+    <div class="col-marquee-70">
+      <div class="marquee-top">
+        <div>
+          <div class="eb">FLUJO CONTINUO · 70%</div>
+          <h2>SELECCIÓN EN MOVIMIENTO</h2>
+        </div>
+        <span class="marquee-status" id="marqueeStatus">Reproducción continua · Toca una tarjeta para pausar</span>
+      </div>
+
+      <div class="marquee-viewport" id="marqueeViewport">
+        <div class="marquee-track" id="marqueeTrack"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. PANTALLA 80VH DIVIDIDA VERTICALMENTE EN DOS (SIN LÍNEA SUPERIOR DE TEXTO) -->
+  <section class="dual-80" id="dual80" aria-label="Doble espacio temático">
+    <article class="dual-pane" id="dualLeft" data-slot="dual_izquierda">
+      <div class="media-layer" id="mediaDualLeft"></div>
+      <div class="media-scrim"></div>
+      <div class="pane-content">
+        <h2>HOGAR CON CARÁCTER</h2>
+        <p>Objetos arquitectónicos, iluminación cálida y piezas de organización pensadas para habitar con calma y precisión.</p>
+        <div class="row">
+          <button class="btn" type="button" data-topic="hogar-masculino">Ver Hogar</button>
+          <a class="btn ghost sm" href="?vista=hogar-masculino" target="_blank" rel="noopener">Nueva pestaña ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="dual-pane" id="dualRight" data-slot="dual_derecha">
+      <div class="media-layer" id="mediaDualRight"></div>
+      <div class="media-scrim"></div>
+      <div class="pane-content">
+        <h2>MOVILIDAD &amp; VEHÍCULO</h2>
+        <p>Accesorios para vehículo, desplazamientos diarios y herramientas de soporte para usos operativos y no personales.</p>
+        <div class="row">
+          <button class="btn" type="button" data-topic="movilidad-vehiculos">Ver Movilidad</button>
+          <a class="btn ghost sm" href="?vista=movilidad-vehiculos" target="_blank" rel="noopener">Nueva pestaña ↗</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 4. PRIMERA ZONA DE PRODUCTOS -->
+  <section class="products-sec" id="productosZona1">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eb">CATÁLOGO MÓDULO · LOTE 01</div>
+          <h2>ESENCIALES DE HOGAR &amp; VIDA COTIDIANA</h2>
+        </div>
+        <p>Fichas seleccionadas para el módulo Artículos y Lifestyle. Añadir al carrito sincroniza directamente con tu bolsa global.</p>
+      </div>
+      <div class="prod-grid" id="gridProducts1"></div>
+    </div>
+  </section>
+
+  <!-- 5. MANIFIESTO (~70% ANCHO CENTRADO) -->
+  <section class="manifesto-sec" id="manifiesto">
+    <div class="manifesto-box">
+      <h2 class="manifesto-main">OBJETOS QUE ACOMPAÑAN TU PRESENCIA EN CADA ESCENARIO</h2>
+      <h3 class="manifesto-sub">DE LA CASA AL CAMINO, DEL ESCRITORIO AL TRAYECTO DIARIO</h3>
+      <p class="manifesto-copy">
+        Ampliamos el universo masculino de OUTVOSS más allá de la prenda: reunimos artículos para el hogar, accesorios para vehículos, soluciones de movilidad y complementos funcionales para distintos usos no personales, manteniendo siempre una estética sobria, durable y coherente.
+      </p>
+    </div>
+  </section>
+
+  <!-- 6. PANTALLA 100VH CON CARRUSEL VERTICAL (~80% ALTURA) DESLIZABLE LATERALMENTE -->
+  <section class="vcar-100" id="carruselVertical100">
+    <div class="vcar-header">
+      <div>
+        <h2>ESCENAS &amp; FORMATOS EN ACCIÓN</h2>
+      </div>
+      <p>Desliza lateralmente las tarjetas verticales con video o fotografía y abre la pantalla ampliada de cada tema.</p>
+    </div>
+    <div class="vcar-track" id="verticalCarouselTrack"></div>
+  </section>
+
+  <!-- 7. PANTALLA 80VH ADICIONAL -->
+  <section class="banner-80" id="pantalla80Extra" data-slot="pantalla_80_extra">
+    <div class="media-layer" id="mediaBanner80"></div>
+    <div class="media-scrim"></div>
+    <div class="b-in">
+      <div class="eb">EQUIPAMIENTO MULTIPROPÓSITO · 80VH</div>
+      <h2>SOLUCIONES PARA DISTINTOS TIPOS DE USO</h2>
+      <p>Desde organización de maletero y cabinas de vehículo hasta soportes técnicos y artículos de apoyo en espacios compartidos o de trabajo.</p>
+      <div class="row">
+        <button class="btn" type="button" data-topic="usos-no-personales">Ampliar usos funcionales</button>
+        <button class="btn ghost" type="button" data-ask>Consultar asesoría</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7B. SEGUNDA ZONA DE PRODUCTOS -->
+  <section class="products-sec" id="productosZona2">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eb">CATÁLOGO MÓDULO · LOTE 02</div>
+          <h2>ACCESORIOS PARA VEHÍCULO, MOVILIDAD &amp; SOPORTE</h2>
+        </div>
+        <p>Piezas prácticas, resistentes y discretas para trayectos, conducción y entornos de uso cotidiano o no personal.</p>
+      </div>
+      <div class="prod-grid" id="gridProducts2"></div>
+    </div>
+  </section>
+
+  <!-- 8. BENTO GRID PROPIO DEL MÓDULO -->
+  <section class="mod-bento-sec" id="bentoModulo">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>CATEGORÍAS DEL MÓDULO LIFESTYLE</h2>
+        </div>
+        <p>Cada bloque abre su pantalla ampliada con su propio enfoque, multimedia y productos asociados.</p>
+      </div>
+      <div class="mod-bento" id="moduleBentoGrid"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="fg">
+    <div>
+      <div class="logo" style="margin-bottom:10px">OUTVOSS</div>
+      <p>Artículos, lifestyle masculino, hogar, movilidad y accesorios · Colombia</p>
+    </div>
+    <div>
+      <h4>NAVEGACIÓN</h4>
+      <ul>
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="catalogo.html">Catálogo</a></li>
+        <li><a href="articulos-lifestyle.html">Artículos &amp; Lifestyle</a></li>
+        <li><a href="productos.html">Productos</a></li>
+        <li><a href="peluqueria.html">Peluquería</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>CONTACTO</h4>
+      <p id="fMail">contacto@outvoss.com</p>
+      <p id="fWa"></p>
+    </div>
+    <div>
+      <h4>ASESORÍA</h4>
+      <button class="neu" type="button" data-ask>Atención OUTVOSS</button>
+    </div>
+  </div>
+  <div class="legal">
+    <span class="cp">© <span id="yr"></span> OUTVOSS. Todos los derechos reservados.</span>
+    <span id="legalBtns" style="display:contents"></span>
+    <a class="neu" href="admin.html">Acceso administración</a>
+  </div>
+</footer>
+
+<!-- PANTALLA AMPLIADA POR TEMA / CATEGORÍA -->
+<div class="detail-back" id="detailBack" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="detail-panel">
+    <div class="detail-top">
+      <div>
+        <div class="eb" id="detailEyebrow">TEMA AMPLIADO</div>
+        <h2 id="detailTitle">Detalle</h2>
+      </div>
+      <button class="ib" id="detailClose" type="button" aria-label="Cerrar pantalla ampliada">✕</button>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-stage" id="detailMedia"></div>
+      <div class="detail-copy">
+        <p id="detailDesc"></p>
+        <ul class="detail-bullets" id="detailBullets"></ul>
+        <div class="row">
+          <button class="btn" id="detailAskBtn" type="button">Consultar este tema</button>
+          <a class="btn ghost sm" id="detailNewTab" href="#" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="detail-items">
+      <h3>Artículos relacionados de este tema</h3>
+      <div class="detail-items-grid" id="detailItemsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CARRITO COMPARTIDO OUTVOSS -->
+<aside class="cartback" id="cartBack" hidden>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="cartT">
+    <div class="chead">
+      <h2 id="cartT">Tu carrito</h2>
+      <button class="ib" id="cartClose" type="button" aria-label="Cerrar carrito">✕</button>
+    </div>
+    <div class="clist" id="cartList"></div>
+    <div class="cfoot">
+      <div class="ctotal"><span>Total</span><strong id="cartTotal">$0</strong></div>
+      <form id="fOrder">
+        <label>Nombre completo<input id="oName" required minlength="2" maxlength="100" autocomplete="name"></label>
+        <label>Teléfono o WhatsApp<input id="oTel" type="tel" required pattern="\+?[0-9 ()\-]{7,20}" autocomplete="tel"></label>
+        <label>Correo electrónico<input id="oMail" type="email" required autocomplete="email"></label>
+        <label>Nota (opcional)<input id="oNote" maxlength="300" placeholder="Ej. dirección de entrega o dudas"></label>
+        <button class="btn block" id="oGo" type="submit">Enviar pedido</button>
+        <div class="msg" id="oMsg" role="status"></div>
+      </form>
+    </div>
+  </div>
+</aside>
+
+<dialog id="dAsk">
+  <h3>Asesoría · Artículos &amp; Lifestyle</h3>
+  <form id="fAsk">
+    <label>Tema o producto de interés<input id="aCat" maxlength="80" placeholder="Ej. Hogar, accesorios vehículo, movilidad…"></label>
+    <label>Tu nombre<input id="aName" required minlength="2" maxlength="100" autocomplete="name"></label>
+    <label>WhatsApp o correo<input id="aCon" required minlength="5" maxlength="120"></label>
+    <div class="row">
+      <button class="btn" id="aGo" type="submit">Enviar solicitud</button>
+      <button class="btn ghost" type="button" data-close>Cerrar</button>
+    </div>
+    <div class="msg" id="aMsg" role="status"></div>
+  </form>
+</dialog>
+
+<dialog id="dLegal">
+  <h3 id="lT"></h3>
+  <div class="legalbody" id="lB"></div>
+  <button class="btn ghost sm" type="button" data-close>Cerrar</button>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const sb = supabase.createClient(
+  'https://vpncwfbinzmvsplsjubf.supabase.co',
+  'sb_publishable_cUU3BIEnmhEXbp6XzQdDLA__0uaGHQW'
+);
+
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => {
+  const e = document.createElement(t);
+  if (c) e.className = c;
+  if (x != null) e.textContent = x;
+  return e;
+};
+const isVideoUrl = u => /\.(mp4|webm|mov)(\?|$)/i.test(u || '');
+const isSafeUrl = u => /^https?:\/\//i.test(u || '');
+
+let cfg = { usd_rate: 4000, default_display: 'COP' };
+let moduleProducts = [];
+let cartItemsCatalog = [];
+let selectedMarqueeCard = null;
+let marqueePausedByUser = false;
+
+/* --- TEMAS ÚNICOS (SIN REDUNDANCIA: CADA UNO CON SU PROPIO TEMA Y CATEGORÍA) --- */
+const TOPICS = {
+  'ecosistema-masculino': {
+    eyebrow: 'VISIÓN GENERAL DEL MÓDULO',
+    title: 'ECOSISTEMA MASCULINO OUTVOSS',
+    category: 'General Lifestyle',
+    desc: 'Un catálogo independiente dentro de OUTVOSS enfocado en ampliar el mercado masculino con piezas utilitarias de diseño sobrio para el hogar, el vehículo, el desplazamiento diario y entornos de uso no personal.',
+    bullets: [
+      'Catálogo aislado por módulo para evitar cruces con otras líneas de negocio.',
+      'Reproducción flexible de video e imagen en cada bloque visual.',
+      'Integración directa con el carrito global y moneda COP/USD.'
+    ],
+    mediaUrl: '',
+    mediaType: 'image',
+    filterGroup: ''
+  },
+  'hogar-masculino': {
+    eyebrow: 'TEMA 01 · ESPACIOS INTERIORES',
+    title: 'HOGAR CON CARÁCTER',
+    category: 'Hogar Masculino',
+    desc: 'Selección de objetos para sala, estudio y espacios domésticos: bandejas estructuradas, iluminación ambiental, organizadores de mesa y piezas de acabado mate.',
+    bullets: [
+      'Materiales resistentes al uso diario con estética limpia.',
+      'Ideal para estudios en casa, salas contemporáneas y regalos masculinos.'
+    ],
+    mediaUrl: '',
+    mediaType: 'video',
+    filterGroup: 'hogar'
+  },
+  'movilidad-vehiculos': {
+    eyebrow: 'TEMA 02 · CONDUCCIÓN & RUTA',
+    title: 'ACCESORIOS PARA VEHÍCULO & MOVILIDAD',
+    category: 'Vehículos & Movilidad',
+    desc: 'Soluciones pensadas para el interior del automóvil, el maletero y los trayectos urbanos: organizadores de carga, soportes firmes, cuidado de superficies y bolsas de viaje.',
+    bullets: [
+      'Optimiza el orden en cabina y maletero sin alterar la estética interior.',
+      'Pensado para conductores frecuentes y desplazamientos interurbanos.'
+    ],
+    mediaUrl: '',
+    mediaType: 'video',
+    filterGroup: 'vehiculos'
+  },
+  'usos-no-personales': {
+    eyebrow: 'TEMA 03 · SOPORTE & OPERACIÓN',
+    title: 'ARTÍCULOS PARA DISTINTOS USOS NO PERSONALES',
+    category: 'Usos No Personales',
+    desc: 'Equipos y accesorios de apoyo para salas de reuniones, zonas comunes, recepción de clientes, logística ligera y espacios compartidos que requieren presencia y funcionalidad.',
+    bullets: [
+      'Diseñados para uso continuo en oficinas, estudios o áreas compartidas.',
+      'Enfoque práctico orientado a durabilidad y presentación.'
+    ],
+    mediaUrl: '',
+    mediaType: 'video',
+    filterGroup: 'no-personales'
+  },
+  'vida-cotidiana': {
+    eyebrow: 'TEMA 04 · RUTINA DIARIA',
+    title: 'VIDA COTIDIANA & ORGANIZACIÓN',
+    category: 'Vida Cotidiana',
+    desc: 'Accesorios cotidianos de bolsillo, escritorio y tránsito diario que resuelven pequeños retos prácticos con orden y elegancia discreta.',
+    bullets: [
+      'Formatos compactos y funcionales para el día a día.',
+      'Compatible con compra rápida o consulta de disponibilidad.'
+    ],
+    mediaUrl: '',
+    mediaType: 'image',
+    filterGroup: 'cotidiano'
+  }
+};
+
+/* --- DATOS BASE DEL MÓDULO (SE ENRIQUECEN CON SUPABASE SI EXISTEN) --- */
+const FALLBACK_MARQUEE = [
+  { id: 'm1', topic: 'hogar-masculino', tag: 'Hogar', title: 'Bandeja Valet en Cuero & Metal', desc: 'Organizador de llaves, reloj y objetos de escritorio.', price: 145000, media_type: 'image', url: '' },
+  { id: 'm2', topic: 'movilidad-vehiculos', tag: 'Vehículos', title: 'Organizador Estructurado de Maletero', desc: 'Compartimentos modulares con base antideslizante.', price: 189000, media_type: 'image', url: '' },
+  { id: 'm3', topic: 'usos-no-personales', tag: 'No Personales', title: 'Soporte Técnico de Exhibición & Carga', desc: 'Solución estable para estaciones de trabajo o recepción.', price: 165000, media_type: 'image', url: '' },
+  { id: 'm4', topic: 'vida-cotidiana', tag: 'Cotidiano', title: 'Estuche Rígido Multiuso de Viaje', desc: 'Protección para cables, adaptadores y herramientas.', price: 115000, media_type: 'image', url: '' },
+  { id: 'm5', topic: 'hogar-masculino', tag: 'Hogar', title: 'Lámpara de Escritorio Luz Cálida', desc: 'Cuerpo metálico sobrio con regulación precisa.', price: 240000, media_type: 'image', url: '' },
+  { id: 'm6', topic: 'movilidad-vehiculos', tag: 'Movilidad', title: 'Kit de Orden y Limpieza para Cabina', desc: 'Cuidado rápido de tapicería, pantallas y ductos.', price: 130000, media_type: 'image', url: '' }
+];
+
+const FALLBACK_PRODUCTS_1 = [
+  { id: 'al-101', name: 'Set Organizador de Escritorio Ejecutivo', group_key: 'hogar', category_label: 'Hogar Masculino', price: 195000, description: 'Conjunto de piezas modulares para mantener documentos, bolígrafos y dispositivos ordenados en casa u oficina.', image_url: '' },
+  { id: 'al-102', name: 'Difusor Aromático de Cerámica Mate', group_key: 'hogar', category_label: 'Hogar Masculino', price: 125000, description: 'Aroma amaderado y cítrico suave con acabado cerámico de tacto mineral para espacios interiores.', image_url: '' },
+  { id: 'al-103', name: 'Mochila Estructurada de Ruta Urbana', group_key: 'cotidiano', category_label: 'Vida Cotidiana', price: 285000, description: 'Compartimento acolchado para portátil, bolsillo oculto y tejido repelente a salpicaduras.', image_url: '' },
+  { id: 'al-104', name: 'Termo Térmico de Acero 750ml', group_key: 'cotidiano', category_label: 'Vida Cotidiana', price: 110000, description: 'Conserva temperatura de bebidas durante horas con tapa hermética de apertura rápida.', image_url: '' }
+];
+
+const FALLBACK_PRODUCTS_2 = [
+  { id: 'al-201', name: 'Organizador de Respaldo y Carga Vehicular', group_key: 'vehiculos', category_label: 'Accesorios Vehículo', price: 155000, description: 'Bolsillos reforzados y anclajes firmes para mantener accesorios y objetos en su lugar durante el trayecto.', image_url: '' },
+  { id: 'al-202', name: 'Soporte Magnético Articulado para Cabina', group_key: 'vehiculos', category_label: 'Accesorios Vehículo', price: 98000, description: 'Sujeción estable sin vibraciones y giro de 360° para navegación y llamadas en ruta.', image_url: '' },
+  { id: 'al-203', name: 'Estación de Carga Múltiple para Sala/Oficina', group_key: 'no-personales', category_label: 'Usos No Personales', price: 175000, description: 'Puertos de alta eficiencia en chasis compacto para espacios compartidos, salas o puntos de atención.', image_url: '' },
+  { id: 'al-204', name: 'Caja Utilitaria Reforzada de Almacenaje', group_key: 'no-personales', category_label: 'Usos No Personales', price: 149000, description: 'Estructura apilable de alta resistencia para insumos, herramientas o material de apoyo no personal.', image_url: '' }
+];
+
+const VERTICAL_SLIDES = [
+  { topic: 'hogar-masculino', tag: 'HOGAR', title: 'Ambientes Sobrios y Funcionales', desc: 'Piezas diseñadas para dar orden visual y calidez a espacios interiores.', url: '' },
+  { topic: 'movilidad-vehiculos', tag: 'VEHÍCULOS', title: 'Control y Orden en Cada Trayecto', desc: 'Accesorios prácticos para el auto y desplazamientos frecuentes.', url: '' },
+  { topic: 'usos-no-personales', tag: 'USOS NO PERSONALES', title: 'Equipamiento de Apoyo y Entorno', desc: 'Artículos pensados para espacios de trabajo, recepción o uso compartido.', url: '' },
+  { topic: 'vida-cotidiana', tag: 'VIDA COTIDIANA', title: 'Esenciales que Acompañan tu Día', desc: 'Utilidad diaria sin perder la identidad estética de OUTVOSS.', url: '' },
+  { topic: 'ecosistema-masculino', tag: 'LIFESTYLE', title: 'Nuevo Alcance del Mercado Masculino', desc: 'Más allá de la indumentaria: objetos con propósito real.', url: '' }
+];
+
+const BENTO_CARDS = [
+  { cls: 'mb-xl', topic: 'hogar-masculino', tag: 'LÍNEA HOGAR', title: 'OBJETOS PARA EL HOGAR', sub: 'Organización, iluminación y piezas de interior para hombre.', url: '' },
+  { cls: 'mb-lg', topic: 'movilidad-vehiculos', tag: 'LÍNEA AUTOMOTOR', title: 'ACCESORIOS PARA VEHÍCULOS', sub: 'Soluciones de cabina, maletero y conducción diaria.', url: '' },
+  { cls: 'mb-tall', topic: 'usos-no-personales', tag: 'LÍNEA OPERATIVA', title: 'USOS NO PERSONALES & SOPORTE', sub: 'Artículos funcionales para oficinas, salas y entornos compartidos.', url: '' },
+  { cls: '', topic: 'vida-cotidiana', tag: 'LÍNEA DIARIA', title: 'VIDA COTIDIANA', sub: 'Accesorios prácticos de uso frecuente.', url: '' },
+  { cls: '', topic: 'ecosistema-masculino', tag: 'LÍNEA MOVILIDAD', title: 'MOVILIDAD URBANA', sub: 'Transporte ágil y organizadores de ruta.', url: '' }
+];
+
+/* --- UTILIDADES --- */
+const money = n => {
+  const num = Number(n) || 0;
+  return $('#cur').value === 'USD'
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num / (cfg.usd_rate || 4000))
+    : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(num);
+};
+const toast = t => {
+  const e = $('#toast');
+  e.textContent = t;
+  e.className = 'on';
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { e.className = ''; }, 2600);
+};
+$('#yr').textContent = new Date().getFullYear();
+addEventListener('scroll', () => $('#hd').classList.toggle('sc', scrollY > 40), { passive: true });
+
+/* Renderiza video o imagen dentro de un contenedor */
+function renderMedia(container, url, mediaType, altText = '') {
+  if (!container) return;
+  container.replaceChildren();
+  if (!url || !isSafeUrl(url)) {
+    const ph = el('div', 'media-layer');
+    ph.style.background = 'radial-gradient(circle at 65% 35%, rgba(214,194,159,.18), rgba(14,14,18,.96) 72%)';
+    container.append(ph);
+    return;
+  }
+  const useVideo = mediaType === 'video' || (mediaType !== 'image' && isVideoUrl(url));
+  if (useVideo) {
+    const v = document.createElement('video');
+    v.src = url;
+    v.autoplay = true;
+    v.loop = true;
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'metadata';
+    v.setAttribute('muted', '');
+    v.onerror = () => {
+      const img = el('img');
+      img.src = url;
+      img.alt = altText;
+      container.replaceChildren(img);
+    };
+    container.append(v);
+  } else {
+    const img = el('img');
+    img.src = url;
+    img.alt = altText;
+    img.loading = 'lazy';
+    container.append(img);
+  }
+}
+
+/* --- CARRUSEL 70% EN BUCLE INFINITO (SE DETIENE SOLO AL TOCAR O SELECCIONAR UNA TARJETA) --- */
+function buildMarquee(cards) {
+  const track = $('#marqueeTrack');
+  track.replaceChildren();
+  const loopList = [...cards, ...cards];
+  loopList.forEach(item => {
+    const card = el('article', 'm-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    const thumb = el('div', 'thumb');
+    renderMedia(thumb, item.url, item.media_type, item.title);
+    const body = el('div', 'body');
+    body.append(
+      el('span', 'tag', item.tag),
+      el('h3', null, item.title),
+      el('p', null, item.desc)
+    );
+    const foot = el('div', 'foot');
+    foot.append(el('span', null, money(item.price)), el('span', null, 'Ver →'));
+    body.append(foot);
+    card.append(thumb, body);
+
+    const onSelect = () => {
+      track.querySelectorAll('.m-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedMarqueeCard = item;
+      marqueePausedByUser = true;
+      $('#marqueeStatus').textContent = 'Pausado por selección · "' + item.title + '"';
+      openTopicDetail(item.topic, item);
+    };
+    card.onclick = onSelect;
+    card.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onSelect();
+      }
+    };
+    track.append(card);
+  });
+}
+
+let marqueePos = 0;
+(function stepMarquee() {
+  const track = $('#marqueeTrack');
+  if (track && !marqueePausedByUser && !document.hidden) {
+    const halfWidth = track.scrollWidth / 2;
+    if (halfWidth > 20) {
+      marqueePos += 0.65;
+      if (marqueePos >= halfWidth) marqueePos = 0;
+      track.style.transform = `translate3d(${-marqueePos}px, 0, 0)`;
+    }
+  }
+  requestAnimationFrame(stepMarquee);
+})();
+
+/* --- TARJETAS DE PRODUCTO DEL MÓDULO --- */
+function createProductCard(prod) {
+  const card = el('article', 'p-card');
+  const imgBox = el('div', 'p-img');
+  renderMedia(imgBox, prod.image_url, prod.media_type, prod.name);
+
+  const body = el('div', 'p-body');
+  body.append(
+    el('span', 'p-cat', prod.category_label || 'Artículos & Lifestyle'),
+    el('h3', null, prod.name),
+    el('div', 'p-price', money(prod.price)),
+    el('p', 'p-desc', prod.description || '')
+  );
+
+  const actions = el('div', 'p-actions');
+  const addBtn = el('button', 'btn sm', 'Añadir al carrito');
+  addBtn.type = 'button';
+  addBtn.onclick = () => {
+    if (addToCart(prod, '', '', 1)) {
+      addBtn.textContent = '✓ Añadido';
+      addBtn.disabled = true;
+      setTimeout(() => {
+        addBtn.textContent = 'Añadir al carrito';
+        addBtn.disabled = false;
+      }, 1300);
+    }
+  };
+  const infoBtn = el('button', 'btn ghost sm', 'Detalle');
+  infoBtn.type = 'button';
+  infoBtn.onclick = () => openTopicDetail(
+    prod.group_key === 'hogar' ? 'hogar-masculino'
+      : prod.group_key === 'vehiculos' ? 'movilidad-vehiculos'
+      : prod.group_key === 'no-personales' ? 'usos-no-personales'
+      : 'vida-cotidiana',
+    { title: prod.name, desc: prod.description, url: prod.image_url, media_type: prod.media_type }
+  );
+
+  actions.append(addBtn, infoBtn);
+  body.append(actions);
+  card.append(imgBox, body);
+  return card;
+}
+
+function renderProductZones() {
+  const g1 = $('#gridProducts1');
+  const g2 = $('#gridProducts2');
+  g1.replaceChildren();
+  g2.replaceChildren();
+
+  const z1 = moduleProducts.filter(p => p.group_key === 'hogar' || p.group_key === 'cotidiano');
+  const z2 = moduleProducts.filter(p => p.group_key === 'vehiculos' || p.group_key === 'no-personales');
+
+  (z1.length ? z1 : FALLBACK_PRODUCTS_1).forEach(p => g1.append(createProductCard(p)));
+  (z2.length ? z2 : FALLBACK_PRODUCTS_2).forEach(p => g2.append(createProductCard(p)));
+}
+
+/* --- CARRUSEL VERTICAL (~80VH) DESLIZABLE LATERALMENTE --- */
+function renderVerticalCarousel() {
+  const track = $('#verticalCarouselTrack');
+  track.replaceChildren();
+  VERTICAL_SLIDES.forEach(s => {
+    const slide = el('article', 'v-slide');
+    const mLayer = el('div', 'media-layer');
+    renderMedia(mLayer, s.url, isVideoUrl(s.url) ? 'video' : 'image', s.title);
+    const ov = el('div', 'v-overlay');
+    ov.append(
+      el('div', 'eb', s.tag),
+      el('h3', null, s.title),
+      el('p', null, s.desc)
+    );
+    const btn = el('button', 'btn sm', 'Abrir pantalla del tema');
+    btn.type = 'button';
+    btn.onclick = e => {
+      e.stopPropagation();
+      openTopicDetail(s.topic, s);
+    };
+    ov.append(btn);
+    slide.append(mLayer, ov);
+    slide.onclick = () => openTopicDetail(s.topic, s);
+    track.append(slide);
+  });
+}
+
+/* --- BENTO GRID PROPIO DEL MÓDULO --- */
+function renderModuleBento() {
+  const grid = $('#moduleBentoGrid');
+  grid.replaceChildren();
+  BENTO_CARDS.forEach(b => {
+    const card = el('button', 'mb-card ' + (b.cls || ''));
+    card.type = 'button';
+    const m = el('div', 'mb-media');
+    renderMedia(m, b.url, isVideoUrl(b.url) ? 'video' : 'image', b.title);
+    const cap = el('div', 'mb-cap');
+    cap.append(
+      el('span', 'mb-tag', b.tag),
+      el('h3', null, b.title),
+      el('small', null, b.sub)
+    );
+    card.append(m, cap);
+    card.onclick = () => openTopicDetail(b.topic, b);
+    grid.append(card);
+  });
+}
+
+/* --- PANTALLA AMPLIADA POR TEMA --- */
+function openTopicDetail(topicKey, customItem = null) {
+  const base = TOPICS[topicKey] || TOPICS['ecosistema-masculino'];
+  const title = customItem?.title || base.title;
+  const desc = customItem?.desc || base.desc;
+  const mediaUrl = customItem?.url || base.mediaUrl;
+  const mediaType = customItem?.media_type || base.mediaType;
+
+  $('#detailEyebrow').textContent = base.eyebrow;
+  $('#detailTitle').textContent = title;
+  $('#detailDesc').textContent = desc;
+  renderMedia($('#detailMedia'), mediaUrl, mediaType, title);
+
+  const bl = $('#detailBullets');
+  bl.replaceChildren();
+  base.bullets.forEach(txt => bl.append(el('li', null, txt)));
+
+  $('#detailAskBtn').onclick = () => {
+    closeDetail();
+    openAsk(title);
+  };
+  $('#detailNewTab').href = `?vista=${encodeURIComponent(topicKey)}&item=${encodeURIComponent(title)}`;
+
+  const relatedWrap = $('#detailItemsGrid');
+  relatedWrap.replaceChildren();
+  const matches = moduleProducts.filter(p => !base.filterGroup || p.group_key === base.filterGroup);
+  matches.slice(0, 4).forEach(prod => {
+    const box = el('div', 'd-prod');
+    if (isSafeUrl(prod.image_url)) {
+      const im = el('img');
+      im.src = prod.image_url;
+      im.alt = prod.name;
+      box.append(im);
+    }
+    box.append(
+      el('h4', null, prod.name),
+      el('b', null, money(prod.price))
+    );
+    const btn = el('button', 'btn sm', 'Añadir al carrito');
+    btn.type = 'button';
+    btn.onclick = () => addToCart(prod, '', '', 1);
+    box.append(btn);
+    relatedWrap.append(box);
+  });
+
+  $('#detailBack').hidden = false;
+}
+
+function closeDetail() {
+  $('#detailBack').hidden = true;
+  if (marqueePausedByUser) {
+    marqueePausedByUser = false;
+    $('#marqueeStatus').textContent = 'Reproducción continua · Toca una tarjeta para pausar';
+  }
+}
+
+$('#detailClose').onclick = closeDetail;
+$('#detailBack').addEventListener('click', e => {
+  if (e.target.id === 'detailBack') closeDetail();
+});
+
+/* --- CONEXIÓN AISLADA A SUPABASE PARA ESTE MÓDULO --- */
+async function initModule() {
+  renderVerticalCarousel();
+  renderModuleBento();
+  buildMarquee(FALLBACK_MARQUEE);
+
+  try {
+    const [st, catsRes, itemsRes, mediaRes, legRes] = await Promise.all([
+      sb.from('site_settings').select('value').eq('key', 'general').maybeSingle(),
+      sb.from('catalog_categories').select('*').order('sort_order'),
+      sb.from('catalog_items').select('*').order('sort_order'),
+      sb.from('site_media').select('*').eq('page', 'articulos-lifestyle'),
+      sb.from('legal_pages').select('slug,title,body').order('sort_order')
+    ]);
+
+    if (st.data?.value) cfg = { ...cfg, ...st.data.value };
+    $('#cur').value = cfg.default_display || 'COP';
+    if (cfg.contact_email) $('#fMail').textContent = cfg.contact_email;
+    if (cfg.whatsapp) $('#fWa').textContent = 'WhatsApp ' + cfg.whatsapp;
+
+    /* Aislar categorías exclusivas de este módulo */
+    const modCats = (catsRes.data || []).filter(c =>
+      c.group_key === 'articulos-lifestyle' ||
+      String(c.slug || '').startsWith('lifestyle-') ||
+      String(c.slug || '').startsWith('articulos-')
+    );
+    const modCatIds = new Set(modCats.map(c => c.id));
+
+    const dbModItems = (itemsRes.data || [])
+      .filter(i => modCatIds.has(i.category_id))
+      .map(i => {
+        const cat = modCats.find(c => c.id === i.category_id);
+        const slug = String(cat?.slug || '').toLowerCase();
+        const group_key = slug.includes('vehic') || slug.includes('movil') ? 'vehiculos'
+          : slug.includes('no-personal') || slug.includes('operat') ? 'no-personales'
+          : slug.includes('cotid') ? 'cotidiano'
+          : 'hogar';
+        return {
+          ...i,
+          source: 'catalog',
+          group_key,
+          category_label: cat?.name || 'Artículos & Lifestyle'
+        };
+      });
+
+    moduleProducts = dbModItems.length ? dbModItems : [...FALLBACK_PRODUCTS_1, ...FALLBACK_PRODUCTS_2];
+
+    /* Cargar multimedia por slot desde site_media (page = 'articulos-lifestyle') */
+    const mediaRows = mediaRes.data || [];
+    const byKey = key => mediaRows.find(m => m.section_key === key);
+
+    const mPortada = byKey('portada_100');
+    if (mPortada?.url) {
+      renderMedia($('#mediaPortada100'), mPortada.url, mPortada.media_type, 'Portada Artículos & Lifestyle');
+      TOPICS['ecosistema-masculino'].mediaUrl = mPortada.url;
+      TOPICS['ecosistema-masculino'].mediaType = mPortada.media_type;
+    }
+
+    const mCol30 = byKey('columna_video_30');
+    if (mCol30?.url) renderMedia($('#mediaCol30'), mCol30.url, mCol30.media_type, 'Cápsula 30%');
+
+    const mDualL = byKey('dual_izquierda');
+    if (mDualL?.url) {
+      renderMedia($('#mediaDualLeft'), mDualL.url, mDualL.media_type, 'Hogar Masculino');
+      TOPICS['hogar-masculino'].mediaUrl = mDualL.url;
+      TOPICS['hogar-masculino'].mediaType = mDualL.media_type;
+    }
+
+    const mDualR = byKey('dual_derecha');
+    if (mDualR?.url) {
+      renderMedia($('#mediaDualRight'), mDualR.url, mDualR.media_type, 'Movilidad y Vehículos');
+      TOPICS['movilidad-vehiculos'].mediaUrl = mDualR.url;
+      TOPICS['movilidad-vehiculos'].mediaType = mDualR.media_type;
+    }
+
+    const mB80 = byKey('pantalla_80_extra');
+    if (mB80?.url) {
+      renderMedia($('#mediaBanner80'), mB80.url, mB80.media_type, 'Usos No Personales');
+      TOPICS['usos-no-personales'].mediaUrl = mB80.url;
+      TOPICS['usos-no-personales'].mediaType = mB80.media_type;
+    }
+
+    cartItemsCatalog = [
+      ...moduleProducts,
+      ...(itemsRes.data || []).filter(i => !modCatIds.has(i.category_id)).map(i => ({ ...i, source: 'catalog' }))
+    ];
+
+    (legRes.data || []).forEach(p => {
+      const b = el('button', 'neu', p.title);
+      b.type = 'button';
+      b.onclick = () => {
+        $('#lT').textContent = p.title;
+        $('#lB').textContent = p.body;
+        $('#dLegal').showModal();
+      };
+      $('#legalBtns').append(b);
+    });
+
+    const params = new URLSearchParams(location.search);
+    const vParam = params.get('vista');
+    if (vParam && TOPICS[vParam]) {
+      openTopicDetail(vParam, { title: params.get('item') || undefined });
+    }
+  } catch (err) {
+    cartItemsCatalog = [...FALLBACK_PRODUCTS_1, ...FALLBACK_PRODUCTS_2];
+  }
+
+  renderProductZones();
+  renderCart();
+}
+
+$('#cur').onchange = () => {
+  buildMarquee(FALLBACK_MARQUEE);
+  renderProductZones();
+  renderCart();
+};
+
+document.addEventListener('click', e => {
+  const topicBtn = e.target.closest('[data-topic]');
+  if (topicBtn) openTopicDetail(topicBtn.dataset.topic);
+
+  if (e.target.closest('[data-ask]')) openAsk();
+  if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
+  if (e.target.tagName === 'DIALOG') e.target.close();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('#detailBack').hidden) closeDetail();
+    if (!$('#cartBack').hidden) closeCart();
+  }
+});
+
+/* --- ASESORÍA --- */
+function openAsk(cat) {
+  $('#aMsg').textContent = '';
+  if (cat) $('#aCat').value = cat;
+  $('#dAsk').showModal();
+}
+$('#fAsk').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('#aMsg'), g = $('#aGo');
+  g.disabled = true;
+  m.className = 'msg';
+  m.textContent = 'Enviando…';
+  const { error } = await sb.rpc('submit_catalog_request', {
+    p_name: $('#aName').value,
+    p_contact: $('#aCon').value,
+    p_category: $('#aCat').value || 'Artículos & Lifestyle'
+  });
+  g.disabled = false;
+  if (error) {
+    m.className = 'msg err';
+    m.textContent = error.message;
+    return;
+  }
+  m.className = 'msg ok';
+  m.textContent = 'Solicitud recibida. Un asesor te escribirá pronto.';
+  e.target.reset();
+});
+
+/* --- CARRITO COMPARTIDO (outvoss_cart_prendas) --- */
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem('outvoss_cart_prendas') || '[]'); } catch (_) {}
+const saveCart = () => {
+  try { localStorage.setItem('outvoss_cart_prendas', JSON.stringify(cart)); } catch (_) {}
+};
+
+function addToCart(prod, color = '', size = '', qty = 1) {
+  const add = Math.max(1, qty || 1);
+  const ex = cart.find(c =>
+    c.id === prod.id &&
+    (c.source || 'catalog') === (prod.source || 'catalog') &&
+    (c.color || '') === color &&
+    (c.size || '') === size
+  );
+  if (ex) {
+    if (ex.qty + add > 20) {
+      toast('Máximo 20 unidades por artículo');
+      return false;
+    }
+    ex.qty += add;
+  } else {
+    cart.push({
+      id: prod.id,
+      source: prod.source || 'catalog',
+      name: prod.name,
+      price: Number(prod.price) || 0,
+      image_url: prod.image_url || '',
+      color,
+      size,
+      qty: add
+    });
+  }
+  saveCart();
+  renderCart();
+  toast(`${add} ${add === 1 ? 'unidad' : 'unidades'} de «${prod.name}» al carrito`);
+  const b = $('#cbadge');
+  b.classList.remove('bump');
+  void b.offsetWidth;
+  b.classList.add('bump');
+  return true;
+}
+
+function cartLines() {
+  return cart.map(c => {
+    const found = cartItemsCatalog.find(x => x.id === c.id && (x.source || 'catalog') === (c.source || 'catalog'));
+    const item = found || (c.price ? { id: c.id, name: c.name || 'Artículo', price: c.price, image_url: c.image_url || '', source: c.source || 'catalog' } : null);
+    return item && Number(item.price) > 0 ? { c, i: item } : null;
+  }).filter(Boolean);
+}
+
+function renderCart() {
+  const lines = cartLines();
+  $('#cbadge').textContent = lines.reduce((t, x) => t + x.c.qty, 0);
+  $('#cartTotal').textContent = money(lines.reduce((t, x) => t + x.i.price * x.c.qty, 0));
+  const list = $('#cartList');
+  list.replaceChildren();
+  if (!lines.length) {
+    list.append(el('p', 'cempty', 'Tu carrito está vacío.'));
+    $('#oGo').disabled = true;
+    return;
+  }
+  $('#oGo').disabled = false;
+  lines.forEach(({ c, i }) => {
+    const row = el('div', 'ci');
+    if (isSafeUrl(i.image_url)) {
+      const im = el('img');
+      im.src = i.image_url;
+      im.alt = '';
+      row.append(im);
+    } else {
+      row.append(el('div', 'ph', (i.name || 'O').charAt(0)));
+    }
+    const info = el('div', 'cin');
+    info.append(
+      el('h4', null, i.name),
+      el('p', null, `${c.qty} × ${money(i.price)} = ${money(i.price * c.qty)}`)
+    );
+    const q = el('div', 'cq');
+    const m = el('button', null, '−');
+    const n = el('span', null, String(c.qty));
+    const p = el('button', null, '+');
+    m.type = p.type = 'button';
+    m.onclick = () => {
+      c.qty--;
+      if (c.qty <= 0) cart = cart.filter(x => x !== c);
+      saveCart();
+      renderCart();
+    };
+    p.onclick = () => {
+      if (c.qty < 20) { c.qty++; saveCart(); renderCart(); }
+      else toast('Máximo 20 unidades por artículo');
+    };
+    q.append(m, n, p);
+    info.append(q);
+    const rm = el('button', 'crm', '✕');
+    rm.type = 'button';
+    rm.onclick = () => {
+      cart = cart.filter(x => x !== c);
+      saveCart();
+      renderCart();
+    };
+    row.append(info, rm);
+    list.append(row);
+  });
+}
+
+function openCart() { $('#cartBack').hidden = false; $('#oMsg').textContent = ''; renderCart(); }
+const closeCart = () => { $('#cartBack').hidden = true; };
+$('#cartBtn').onclick = openCart;
+$('#cartClose').onclick = closeCart;
+$('#cartBack').addEventListener('click', e => { if (e.target.id === 'cartBack') closeCart(); });
+
+const orderParams = extra => ({
+  p_name: $('#oName').value,
+  p_phone: $('#oTel').value,
+  p_email: $('#oMail').value.trim(),
+  p_items: cart.map(c => ({ item_id: c.id, source: c.source || 'catalog', quantity: c.qty, size: c.size || null, color: c.color || null })),
+  p_note: $('#oNote').value,
+  ...extra
+});
+const payOn = () => window.OutvossPay ? OutvossPay.available(sb) : Promise.resolve(false);
+payOn().then(v => { if (v) $('#oGo').textContent = 'Continuar al pago'; });
+
+$('#fOrder').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('#oMsg'), go = $('#oGo'), mail = $('#oMail').value.trim();
+  m.className = 'msg';
+  m.textContent = '';
+  const finish = paid => {
+    cart = [];
+    saveCart();
+    $('#fOrder').reset();
+    renderCart();
+    m.className = 'msg ok';
+    m.textContent = paid
+      ? `¡Pedido recibido! Revisaremos tu comprobante y te escribiremos a ${mail}.`
+      : `¡Pedido recibido! Te escribiremos a ${mail} para confirmarlo y coordinar el pago y la entrega.`;
+  };
+  if (await payOn()) {
+    const lines = cartLines(), units = lines.reduce((t, x) => t + x.c.qty, 0);
+    await OutvossPay.open({
+      sb,
+      money,
+      subtotal: lines.reduce((t, x) => t + x.i.price * x.c.qty, 0),
+      itemsLabel: `${units} ${units === 1 ? 'artículo' : 'artículos'}`,
+      onSubmit: pay => sb.rpc('place_catalog_order', orderParams({ p_payment_method: pay.method, p_proof_path: pay.proofPath })),
+      onFinished: () => finish(true)
+    });
+    return;
+  }
+  go.disabled = true;
+  m.textContent = 'Enviando pedido…';
+  const { error } = await sb.rpc('place_catalog_order', orderParams({}));
+  go.disabled = false;
+  if (error) { m.className = 'msg err'; m.textContent = error.message; return; }
+  finish(false);
+});
+
+initModule();
+</script>
+</body>
+</html>
+
