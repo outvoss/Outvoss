@@ -210,11 +210,12 @@ function setBg(s,m){const v=s.querySelector('.vid');if(!m.url)return;v.classList
   else{const x=document.createElement('video');Object.assign(x,{src:m.url,autoplay:true,loop:true,muted:true,playsInline:true,preload:'metadata'});x.setAttribute('muted','');x.onerror=()=>{v.classList.add('none');x.remove()};v.append(x)}}
 
 async function init(){
-  const [st,ca,it,di,bn,md,lg]=await Promise.all([
+  const [st,ca,it,di,li,bn,md,lg]=await Promise.all([
     sb.from('site_settings').select('value').eq('key','general').maybeSingle(),
     sb.from('catalog_categories').select('*').order('sort_order'),
     sb.from('catalog_items').select('*').order('sort_order'),
     sb.from('dotaciones_items').select('*').order('sort_order'),
+    sb.from('lifestyle_items').select('*').eq('is_active',true).order('sort_order'),
     sb.from('bento_cards').select('*, catalog_categories(slug,image_url,group_key)').order('slot'),
     sb.from('site_media').select('*').eq('page','catalogo'),
     sb.from('legal_pages').select('slug,title,body').order('sort_order')]);
@@ -224,7 +225,7 @@ async function init(){
   // El catálogo principal es exclusivamente de moda masculina.
   // Las categorías internas de Dotaciones se administran dentro de dotaciones.html.
   cats=(ca.data||[]).filter(c=>c.group_key!=='dotaciones' && !String(c.slug||'').startsWith('dotaciones-') && c.slug!=='dotaciones');
-  items=(it.data||[]).filter(i=>cats.some(c=>c.id===i.category_id));cartItems=[...items.map(i=>({...i,source:'catalog'})),...(di.data||[]).map(i=>({...i,source:'dotaciones'}))];
+  items=(it.data||[]).filter(i=>cats.some(c=>c.id===i.category_id));cartItems=[...items.map(i=>({...i,source:'catalog'})),...(di.data||[]).map(i=>({...i,source:'dotaciones'})),...(li.data||[]).map(i=>({...i,source:'lifestyle'}))];
   const qc=new URLSearchParams(location.search).get('cat');if(qc&&cats.some(c=>c.slug===qc))filter=qc;
   (md.data||[]).forEach(m=>{
     if(m.section_key==='maniqui_base'){baseUrl=m.url||'';if(m.title)$('[data-m=title]').textContent=m.title;if(baseUrl)playBase();return}
